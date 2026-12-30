@@ -1,0 +1,609 @@
+'use strict';
+
+const paths = {
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  github: 'M9 22v-3.5c-4 .8-4-2-5-2.5M15 22v-3.7c0-1-.3-1.8-.8-2.3 3.2-.4 6.6-1.5 6.6-7a5.4 5.4 0 0 0-1.5-3.7c.2-.7.5-2-.2-3.4 0 0-1.2-.3-3.9 1.4a14 14 0 0 0-6.4 0C6 1.6 5 2 5 2c-.7 1.5-.5 2.8-.3 3.5A5.3 5.3 0 0 0 3.2 9c0 5.5 3.4 6.6 6.6 7-.5.4-.8 1.2-.8 2.5',
+  left: 'M20 12H4m7-7-7 7 7 7',
+  right: 'M4 12h16m-7-7 7 7-7 7',
+  x:'M6 6l12 12M6 18 18 6',
+  code:'M7 6l-6 6 6 6m10-12 6 6-6 6M14 4l-4 16',
+  function:'M17 4c-2-3-5-1-5.7 2L8 18c-.6 2.5-2.4 3.6-4.5 2M6 10h10m-2 4 6 6m-6 0 6-6',
+  layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  play:'M6 3v18l14-9z', pause:'M7 5v14m10-14v14',
+  check:'M4 12l5 5L20 6', ok:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7.5 12l3 3 6-6',
+  reset:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+  copy:'M9 9h12v12H9zM5 15H3V3h12v2',
+  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+  cross:'M12 2v5m0 10v5M2 12h5m10 0h5M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  sliders:'M3 7h4m6 0h8M3 17h9m6 0h3M13 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0m5 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  target:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0m-5 0a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-5 0h.01',
+  bulb:'M9 17c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8zM10 21h4',
+  upload:'M3 15v5h18v-5M12 16V3M7 8l5-5 5 5',
+  compare:'M12 2v20M9 5H3v14h6M15 5h6v14h-6m0-11 3 3-3 3'
+};
+
+function icon(id) {
+  return '<svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + paths[id] + '"/></svg>';
+}
+
+const el = id => document.getElementById(id);
+for (const item of document.querySelectorAll('[data-icon]')) item.insertAdjacentHTML('afterbegin', icon(item.dataset.icon));
+const courses = lessons.concat(advancedLessons);
+const key = 'shader-lab.learning.v1';
+const code = el('code');
+const output = el('output');
+const img = el('image');
+const example = img.getAttribute('src');
+const viewer = createPreview(output);
+const pad = n => String(n).padStart(2, '0');
+const limit = x => Math.min(1, Math.max(0, x));
+let records = {};
+let lesson, index, values, lastGood, tab = 'shader';
+let time = 0, animated = false, paused = false, comparing = false;
+let lastTick = 0, frame = 0, messageTimer, activeURL;
+let cursor = [0.5, 0.5];
+let valid = false;
+try {
+  records = JSON.parse(localStorage.getItem(key)) || {};
+} catch {
+  el('saveState').textContent = '本次会话练习';
+}
+
+/** 仅保存本地进度、参数和代码。 */
+function save() {
+  const entry = records[index];
+  entry.code = code.value;
+  entry.values = values;
+  entry.lastGood = lastGood;
+  try {
+    localStorage.setItem(key, JSON.stringify(records));
+  } catch {
+    el('saveState').textContent = '本次会话练习';
+  }
+}
+
+function notify(text) {
+  const box = el('toast');
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => { box.hidden = true; }, 2300);
+}
+
+function navigation() {
+  let completed = 0;
+  let links = '';
+  let bars = '';
+  for (let i = 0; i < courses.length; i++) {
+    if (i === 0) links += '<h3>基础实验</h3>';
+    if (i === 5) links += '<h3>线性代数与视觉</h3>';
+    const done = records[i]?.done;
+    if (done) completed++;
+    const current = i === index ? ' aria-current="page"' : '';
+    const mark = done ? '<span class="sr">已完成</span>' + icon('check') : '';
+    links += '<a href="#' + (i + 1) + '"' + current + '><span class="thumb t' + (i + 1) + '"></span><b>' + pad(i + 1) + '</b>' + courses[i].title + mark + '</a>';
+    bars += done ? '<i class="finished"></i>' : '<i></i>';
+  }
+  el('chapters').innerHTML = links;
+  el('progress').innerHTML = bars;
+  el('count').textContent = completed + ' / ' + courses.length;
+  el('done').hidden = !records[index].done;
+  return completed;
+}
+
+/** 用普通文本区接收输入，底层着色副本只做显示。 */
+function highlight() {
+  const source = code.value;
+  const paint = el('paint');
+  const tokens = /\/\/[^\n]*|\b(?:float|vec[234]|int|bool|if|else|return|const|void|mat[234])\b|\bu_\w+|\b\w+(?=\s*\()|\b\d+(?:\.\d*)?/g;
+  const buffer = document.createDocumentFragment();
+  let start = 0;
+  for (const match of source.matchAll(tokens)) {
+    buffer.append(source.slice(start, match.index));
+    const span = document.createElement('span');
+    const word = match[0];
+    span.textContent = word;
+    if (word.startsWith('//')) span.className = 'comment';
+    else if (word.startsWith('u_')) span.className = 'uniform';
+    else if (/^\d/.test(word)) span.className = 'num';
+    else if (/^(float|vec[234]|int|bool|if|else|return|const|void|mat[234])$/.test(word)) span.className = 'type';
+    else span.className = 'func';
+    buffer.append(span);
+    start = match.index + word.length;
+  }
+  buffer.append(source.slice(start) + '\n');
+  paint.replaceChildren(buffer);
+  const lines = document.createElement('span');
+  lines.textContent = source.split('\n').map((line, n) => n + 1).join('\n');
+  el('lines').replaceChildren(lines);
+  syncScroll();
+}
+
+function syncScroll() {
+  el('paint').scrollTop = code.scrollTop;
+  el('paint').scrollLeft = code.scrollLeft;
+  el('lines').scrollTop = code.scrollTop;
+}
+
+function status(message, good) {
+  el('status').classList.toggle('bad', !good);
+  el('status').innerHTML = good ? icon('ok') : '';
+  el('status').append(message);
+}
+
+function playback() {
+  const button = el('play');
+  button.hidden = !animated;
+  button.innerHTML = icon(paused ? 'play' : 'pause');
+  button.title = paused ? '继续动画' : '暂停动画';
+  button.setAttribute('aria-label', button.title);
+  cancelAnimationFrame(frame);
+  lastTick = 0;
+  if (animated && !paused && !comparing) frame = requestAnimationFrame(tick);
+}
+
+function tick(now) {
+  if (lastTick) time += (now - lastTick) / 1000;
+  lastTick = now;
+  viewer.draw(values, time);
+  if (tab === 'math' && index === 4) liveMath();
+  frame = requestAnimationFrame(tick);
+}
+
+function render() {
+  if (!viewer) return;
+  viewer.draw(values, time);
+  const px = viewer.read(cursor[0], cursor[1], comparing);
+  el('uv').textContent = 'UV ' + cursor[0].toFixed(2) + ', ' + cursor[1].toFixed(2);
+  if (px) {
+    const hex = '#' + [px[0], px[1], px[2]].map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+    el('hex').textContent = hex;
+    el('sample').style.background = hex;
+  }
+  if (tab === 'math') liveMath();
+}
+
+function compare(on) {
+  comparing = on;
+  el('compare').setAttribute('aria-pressed', String(on));
+  output.hidden = on || !viewer;
+  img.style.visibility = output.hidden ? 'visible' : 'hidden';
+  el('badge').hidden = !on;
+  playback();
+  render();
+}
+
+function run() {
+  if (!viewer) {
+    status('WebGL 不可用', false);
+    el('errors').hidden = false;
+    el('errors').textContent = '当前只显示原图。请开启硬件加速或换用支持 WebGL 的浏览器。';
+    return;
+  }
+  try {
+    animated = viewer.build(code.value, lesson.controls);
+    valid = true;
+    lastGood = code.value;
+    paused = false;
+    time = 0;
+    el('errors').hidden = true;
+    status('编译通过', true);
+    compare(false);
+  } catch (err) {
+    valid = false;
+    status('编译失败，保留上次画面', false);
+    el('errors').textContent = err.message;
+    el('errors').hidden = false;
+  }
+  save();
+}
+
+function format(control, value) {
+  if (control.step === 1) return String(value);
+  return value.toFixed(control.step < 0.1 ? 2 : 1);
+}
+
+/** 输入框和滑块共享相同的范围、精度及着色器变量。 */
+function setValue(control, number) {
+  const name = control.uniform;
+  const slider = el(name);
+  slider.value = String(number);
+  const v = slider.valueAsNumber;
+  values[name] = v;
+  slider.style.setProperty('--fill', (v - control.min) / (control.max - control.min) * 100 + '%');
+  el('n-' + name).value = format(control, v);
+  el('feedback').textContent = '';
+}
+
+function refreshValues() {
+  if (comparing) compare(false);
+  else render();
+  save();
+}
+
+function setupControls() {
+  el('controls').replaceChildren();
+  for (const field of lesson.controls) {
+    const row = document.createElement('div');
+    row.className = 'control';
+    const name = field.uniform;
+    row.innerHTML = '<label for="' + name + '">' + field.label + '<small>' + name + '</small></label>';
+    for (const type of ['range', 'number']) {
+      const input = document.createElement('input');
+      input.type = type;
+      input.id = type === 'range' ? name : 'n-' + name;
+      input.setAttribute('aria-label', field.label + (type === 'range' ? '滑杆' : '数值'));
+      input.min = field.min;
+      input.max = field.max;
+      input.step = field.step;
+      input.addEventListener(type === 'range' ? 'input' : 'change', () => {
+        const value = input.valueAsNumber;
+        setValue(field, Number.isFinite(value) ? value : values[name]);
+        refreshValues();
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') input.blur();
+      });
+      row.append(input);
+    }
+    el('controls').append(row);
+    setValue(field, values[name] ?? field.value);
+  }
+}
+
+// 推导面板从原图读数，展示教材公式在所选纹素上的计算。
+function liveMath() {
+  const line = el('live');
+  if (!viewer || !line) return;
+  if (code.value !== lesson.code) {
+    line.textContent = '推导按本课初始代码计算。恢复代码后可查看联动数值。';
+    return;
+  }
+  const u = cursor[0], v = cursor[1];
+  const rgba = viewer.read(u, v, true);
+  if (!rgba) return;
+  const f = n => n.toFixed(3);
+  const rgb = [rgba[0] / 255, rgba[1] / 255, rgba[2] / 255];
+  const p = values;
+  const y = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  const colors = c => '(' + c.map(f).join(', ') + ')';
+  let text = '';
+  switch (index) {
+    case 0:
+      text = 'g = ' + f(p.u_gain) + '  →  RGB = ' + colors(rgb.map(c => limit(c * p.u_gain)));
+      break;
+    case 1:
+      text = 'D 的对角线  ' + colors([p.u_red, p.u_green, p.u_blue]);
+      break;
+    case 2:
+      text = 'q = ' + colors([u, v, 0]) + '  ·  t = ' + f(p.u_mix);
+      break;
+    case 3: {
+      const d = Math.hypot(u - p.u_x, v - p.u_y);
+      const t = limit(d / p.u_radius);
+      text = 'd = ' + f(d) + '   ·   w = ' + f(1 - t * t * (3 - 2 * t));
+      break;
+    }
+    case 4:
+      text = 'f = ' + f(1 / p.u_period) + ' Hz   ·   x(t) = ' + f(0.5 + p.u_range * Math.sin(2 * Math.PI * time / p.u_period));
+      break;
+    case 5:
+      text = 'wᵀc = ' + f(y) + '  ·  RGB = ' + colors(rgb.map(c => c + (y - c) * p.u_gray));
+      break;
+    case 6: {
+      const g = viewer.neighborhood(u, v, p.u_step);
+      const gx = (g[2] - g[0] + 2 * (g[5] - g[3]) + g[8] - g[6]) / 8;
+      const gy = (g[0] - g[6] + 2 * (g[1] - g[7]) + g[2] - g[8]) / 8;
+      text = '指针附近的灰度值，步距 ' + p.u_step + ' 纹素\n';
+      for (let i = 0; i < 9; i += 3) text += '[ ' + g.slice(i, i + 3).map(f).join('  ') + ' ]\n';
+      text += 'Gx = ' + f(gx) + '   Gy = ' + f(gy) + '   E = ' + f(p.u_gain * Math.hypot(gx, gy));
+      break;
+    }
+    case 7: {
+      const a = p.u_angle * Math.PI / 180;
+      const len = Math.hypot(1, 0.65);
+      const light = [Math.cos(a) / len, Math.sin(a) / len, 0.65 / len];
+      const g = viewer.neighborhood(u, v, 1);
+      const nx = -p.u_strength * (g[5] - g[3]) / 2;
+      const ny = -p.u_strength * (g[1] - g[7]) / 2;
+      const length = Math.hypot(nx, ny, 1);
+      const normal = [nx / length, ny / length, 1 / length];
+      const dot = normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2];
+      text = '指针处的纹素中心\nN = ' + colors(normal) + '\nL = ' + colors(light);
+      text += '\nN · L = ' + f(dot) + '   k = ' + f(p.u_ambient + Math.max(0, dot));
+      break;
+    }
+  }
+  line.textContent = text;
+}
+
+function reading() {
+  const t = theory[index];
+  el('math').innerHTML = '<h3>' + t.title + '</h3><pre></pre><div class="live" id="live"></div><p>' + t.body + '</p><p><strong>联系 CV</strong>' + t.link + '</p><p><strong>再试一下</strong>' + t.experiment + '</p>';
+  el('math').querySelector('pre').textContent = t.formula;
+  const notes = el('notes');
+  notes.replaceChildren();
+  for (const item of lesson.concepts) {
+    const term = document.createElement('code');
+    term.textContent = item.term;
+    const para = document.createElement('p');
+    para.textContent = item.text;
+    notes.append(term, para);
+  }
+  const heading = document.createElement('h3');
+  heading.id = 'cocos';
+  heading.textContent = '迁移到 Cocos Creator 3.8';
+  const body = document.createElement('p');
+  body.textContent = lesson.cocos;
+  const map = document.createElement('pre');
+  map.textContent = 'shade(uv)        → frag() 内使用 uv0\nu_image          → cc_spriteTexture\ntexture2D        → texture\nu_time           → cc_time.x';
+  const detail = document.createElement('p');
+  detail.textContent = '网页预先声明了 uniform。迁移时把自定义滑杆参数放进 Effect 的 properties 和 uniform 块，保留 Sprite 顶点色与透明度处理。注意本实验的 v 轴向上，Cocos 中需核对图片朝向。';
+  notes.append(heading, body, map, detail);
+}
+
+function showTab(id) {
+  tab = id;
+  if (tab !== 'math') el('marker').hidden = true;
+  for (const btn of document.querySelectorAll('[data-tab]')) {
+    const selected = btn.dataset.tab === id;
+    btn.setAttribute('aria-pressed', String(selected));
+    el(btn.dataset.tab).hidden = !selected;
+  }
+  if (tab === 'math') liveMath();
+  if (tab === 'shader') syncScroll();
+}
+
+function navigate() {
+  const requested = Number(location.hash.slice(1));
+  index = 0;
+  if (Number.isInteger(requested) && requested >= 1 && requested <= courses.length) index = requested - 1;
+  lesson = courses[index];
+  if (!records[index]) records[index] = {};
+  const saved = records[index];
+  values = saved.values || {};
+  lastGood = saved.lastGood || lesson.code;
+  cursor = [0.5, 0.5];
+  el('title').textContent = lesson.title;
+  document.title = lesson.title + ' · Shader Lab';
+  el('eyebrow').textContent = 'LESSON ' + pad(index + 1) + '   /   ' + lesson.subtitle;
+  el('intro').textContent = lesson.intro;
+  if (index === 3) el('intro').textContent = '点击画面可以移动光心。' + lesson.intro;
+  el('question').textContent = lesson.challenge;
+  el('feedback').textContent = '';
+  el('tip').textContent = lesson.hint;
+  setHint(false);
+  el('marker').hidden = true;
+  el('prev').disabled = index === 0;
+  const final = index === courses.length - 1;
+  el('next').innerHTML = (final ? '课程回顾' : '下一课') + icon('right');
+  navigation();
+  reading();
+  setupControls();
+  code.value = saved.code ?? lesson.code;
+  code.scrollTop = 0;
+  code.scrollLeft = 0;
+  highlight();
+  showTab('shader');
+  if (viewer) {
+    animated = viewer.build(lesson.code, lesson.controls);
+    if (lastGood !== lesson.code && lastGood !== code.value) {
+      try {
+        animated = viewer.build(lastGood, lesson.controls);
+      } catch {
+        lastGood = lesson.code;
+      }
+    }
+  }
+  compare(false);
+  run();
+  menu(false);
+  window.scrollTo(0, 0);
+}
+
+function setHint(open) {
+  el('tip').hidden = !open;
+  el('hint').innerHTML = icon('bulb') + (open ? '收起提示' : '查看提示');
+  el('hint').setAttribute('aria-expanded', String(open));
+}
+
+function check() {
+  const msg = el('feedback');
+  msg.className = 'bad';
+  if (!valid || code.value !== lastGood) {
+    msg.textContent = '请先成功运行当前代码。';
+    return;
+  }
+  for (const field of lesson.controls) {
+    const goal = lesson.solution[field.uniform];
+    const actual = values[field.uniform];
+    if (Math.abs(goal - actual) > field.step * 0.25) {
+      msg.textContent = '再把「' + field.label + '」' + (goal > actual ? '调高' : '调低') + '一点。';
+      return;
+    }
+  }
+  msg.className = '';
+  records[index].done = true;
+  save();
+  const n = navigation();
+  msg.textContent = n === courses.length ? '八课练习都完成了！换一张自己的图片试试吧。' : '参数正确！可以继续下一课了。';
+}
+
+function dialog(title, paragraphs) {
+  el('dialogBody').innerHTML = '<h2>' + title + '</h2>' + paragraphs.map(s => '<p>' + s + '</p>').join('');
+  el('dialog').showModal();
+}
+
+function guide() {
+  dialog('第一次写 Shader', [
+    '<strong>01　先拖滑杆</strong><br>Shader 会给每个像素算出一种颜色。试着把亮度从 1 降到 0.5，再点「原图」对比。把指针停在画面上可以取色。',
+    '<strong>02　改一行代码</strong><br>在 return col; 前加上 <code>col.r = 0.0;</code>，点击「运行」或按 Ctrl / ⌘ + Enter。语法错误时保留上一次成功的画面。代码和参数可分别重置。',
+    '<strong>03　把直觉连到数学</strong><br>「数学推导」解释公式，「知识点」提供 GLSL 语法与 Cocos 对照。练习只检查滑杆目标值，代码可以自由探索。',
+    '<strong>04　带上自己的贴图</strong><br>点击预览上方的上传图标，图片只在本地处理，居中裁成正方形。进度与代码保存在当前浏览器，图片不会保存。'
+  ]);
+}
+
+function menu(open) {
+  document.body.classList.toggle('open', open);
+  el('menu').setAttribute('aria-expanded', String(open));
+  el('veil').hidden = !open;
+}
+
+function expand(on) {
+  document.body.classList.toggle('expanded', on);
+  el('expand').innerHTML = icon(on ? 'x' : 'expand');
+  el('expand').title = on ? '退出放大' : '放大预览';
+  el('expand').setAttribute('aria-label', el('expand').title);
+  render();
+}
+
+function edited() {
+  highlight();
+  el('errors').hidden = true;
+  status('有改动，点击运行', false);
+  el('feedback').textContent = '';
+  save();
+}
+
+code.addEventListener('scroll', syncScroll);
+code.addEventListener('input', edited);
+code.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.shiftKey) {
+    e.preventDefault();
+    code.setRangeText('    ', code.selectionStart, code.selectionEnd, 'end');
+    edited();
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    menu(false);
+    expand(false);
+  }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && tab === 'shader' && !el('dialog').open) {
+    e.preventDefault();
+    run();
+  }
+});
+el('menu').onclick = () => menu(!document.body.classList.contains('open'));
+el('veil').onclick = () => menu(false);
+el('chapters').onclick = () => menu(false);
+el('help').onclick = guide;
+el('close').onclick = () => el('dialog').close();
+el('prev').onclick = () => { location.hash = String(index); };
+el('next').onclick = () => {
+  if (index < courses.length - 1) {
+    location.hash = String(index + 2);
+    return;
+  }
+  const done = navigation();
+  const links = courses.map((c, i) => '<a href="#' + (i + 1) + '">' + (records[i]?.done ? '✓ ' : '○ ') + pad(i + 1) + '　' + c.title + '</a>');
+  dialog('已完成 ' + done + ' / ' + courses.length + ' 个练习', ['点击课名可以回到任意一课。', links.join('<br>')]);
+};
+el('dialogBody').onclick = e => {
+  if (e.target.closest('a')) el('dialog').close();
+};
+for (const button of document.querySelectorAll('[data-tab]')) {
+  button.onclick = () => showTab(button.dataset.tab);
+}
+el('toNotes').onclick = () => {
+  showTab('notes');
+  el('notes').scrollTop = el('notes').scrollHeight;
+  el('notes').scrollIntoView({ block:'center' });
+};
+el('hint').onclick = () => setHint(el('tip').hidden);
+el('check').onclick = check;
+el('play').onclick = () => {
+  paused = !paused;
+  playback();
+  render();
+};
+el('compare').onclick = () => compare(!comparing);
+el('expand').onclick = () => expand(!document.body.classList.contains('expanded'));
+el('reset').onclick = () => {
+  for (const field of lesson.controls) setValue(field, field.value);
+  refreshValues();
+};
+el('restore').onclick = () => {
+  if (code.value !== lesson.code && !window.confirm('恢复本课初始代码？当前编辑将被覆盖，滑杆值会保留。')) return;
+  code.value = lesson.code;
+  highlight();
+  run();
+};
+el('run').onclick = run;
+el('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(code.value);
+    notify('代码已复制');
+  } catch {
+    code.select();
+    notify('已选中代码，请按 Ctrl / ⌘ + C');
+  }
+};
+
+function inspectPoint(e) {
+  const r = el('view').getBoundingClientRect();
+  cursor = [limit((e.clientX - r.left) / r.width), limit(1 - (e.clientY - r.top) / r.height)];
+  if (tab === 'math') {
+    el('marker').hidden = false;
+    el('marker').style.left = (cursor[0] * 100) + '%';
+    el('marker').style.top = ((1 - cursor[1]) * 100) + '%';
+  }
+  render();
+}
+el('view').addEventListener('pointermove', inspectPoint);
+el('view').addEventListener('pointerdown', e => {
+  inspectPoint(e);
+  if (index === 3 && !comparing) {
+    setValue(lesson.controls[0], cursor[0]);
+    setValue(lesson.controls[1], cursor[1]);
+    refreshValues();
+  }
+});
+
+el('upload').onclick = () => el('file').click();
+el('file').onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = '';
+  const url = URL.createObjectURL(file);
+  const local = new Image();
+  local.src = url;
+  try {
+    await local.decode();
+  } catch {
+    URL.revokeObjectURL(url);
+    notify('图片打不开，请换一张 PNG、JPEG 或 WebP。');
+    return;
+  }
+  if (activeURL) URL.revokeObjectURL(activeURL);
+  activeURL = url;
+  img.src = url;
+  el('defaultImage').hidden = false;
+};
+el('defaultImage').onclick = () => {
+  img.src = example;
+  if (activeURL) URL.revokeObjectURL(activeURL);
+  activeURL = null;
+  el('defaultImage').hidden = true;
+};
+function loaded() {
+  if (!viewer) return;
+  try {
+    viewer.upload(img);
+    render();
+  } catch (err) {
+    el('errors').textContent = err.message;
+    el('errors').hidden = false;
+  }
+}
+img.addEventListener('load', loaded);
+img.addEventListener('error', () => notify('示例图加载失败，请尝试载入本地图片。'));
+output.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  cancelAnimationFrame(frame);
+  status('图形上下文丢失，请刷新页面', false);
+});
+window.addEventListener('hashchange', navigate);
+if (img.complete && img.naturalWidth) loaded();
+navigate();

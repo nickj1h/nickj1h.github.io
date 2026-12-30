@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>Shader Lab · 交互式着色器教程</title>
+  <meta name="description" content="用八个可编辑的 WebGL 实验，从像素采样到 Sobel 梯度、法线与光照。含线性代数推导和 Cocos Creator 对照。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%238569fb' d='M1 25l17-9 17 9-17 9z'/%3E%3Cpath fill='%23ac90ff' d='M1 18l17-9 17 9-17 9z'/%3E%3Cpath fill='%23d7c4ff' d='M1 11l17-9 17 9-17 9z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="lessons.js" defer></script>
+  <script src="advanced.js" defer></script>
+  <script src="theory.js" defer></script>
+  <script src="renderer.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <button class="icon menu" id="menu" aria-label="课程目录" aria-controls="side" aria-expanded="false" data-icon="menu"></button>
+    <a class="brand" href="#1" aria-label="Shader Lab 第一课">
+      <svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true">
+        <path fill="#7f61ed" d="M1 25l17-9 17 9-17 9z"/><path fill="#ab8bff" d="M1 18l17-9 17 9-17 9z"/><path fill="#dbcaff" d="M1 11l17-9 17 9-17 9z"/><path fill="#a88df8" d="M12 11l6-3 6 3-6 3z"/>
+      </svg>Shader Lab
+    </a>
+    <span class="descriptor">交互式着色器教程</span>
+    <div class="spacer"></div>
+    <button id="help" data-icon="book">使用指南</button>
+    <a class="github" href="https://github.com/nickj1h/nickj1h.github.io/tree/main/shader-lab" target="_blank" rel="noopener" data-icon="github" aria-label="GitHub 源码"><span>GitHub</span></a>
+  </header>
+  <div id="veil" hidden></div>
+  <aside id="side">
+    <div class="progressTitle"><strong>学习进度</strong><span id="count"></span></div>
+    <div id="progress"></div>
+    <nav aria-label="课程目录" id="chapters"></nav>
+    <div class="sideFoot"><span class="dot"></span><span id="saveState">进度保存在本机</span></div>
+  </aside>
+  <main>
+    <div class="content">
+      <div class="heading">
+        <div>
+          <div class="eyebrow" id="eyebrow"></div>
+          <h1 id="title"></h1>
+        </div>
+        <div class="switch">
+          <button id="prev" class="outlined" data-icon="left">上一课</button>
+          <button id="next" class="primary">下一课 <span data-icon="right"></span></button>
+        </div>
+      </div>
+      <p id="intro"></p>
+      <div class="workspace">
+        <section class="panel preview" id="preview">
+          <div class="toolbar">
+            <h2><i class="dot"></i>实时预览</h2>
+            <div class="spacer"></div>
+            <button id="play" class="icon" aria-label="暂停动画" hidden></button>
+            <button id="upload" class="icon" title="载入本地图片" aria-label="载入本地图片" data-icon="upload"></button>
+            <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button id="defaultImage" class="icon" title="恢复示例图" aria-label="恢复示例图" data-icon="reset" hidden></button>
+            <button id="compare" aria-pressed="false" data-icon="compare" title="切换原图与着色结果">原图</button>
+            <button id="expand" class="icon" title="放大预览" aria-label="放大预览" data-icon="expand"></button>
+          </div>
+          <div class="viewport" id="view">
+            <img id="image" src="island.svg" alt="月亮升起，群山间的小屋亮起灯火" draggable="false">
+            <canvas id="output" width="1024" height="1024" aria-label="着色器实时输出"></canvas>
+            <div id="marker" hidden></div>
+            <div class="badge" id="badge" hidden>原图</div>
+          </div>
+          <div class="readout"><span data-icon="cross"></span><span id="uv">UV 0.50, 0.50</span><div class="spacer"></div><i id="sample"></i><span id="hex">—</span></div>
+        </section>
+        <div class="stack">
+          <section class="panel editor">
+            <div class="tabs">
+              <button data-tab="shader" data-icon="code" aria-pressed="true">Shader 代码</button>
+              <button data-tab="math" data-icon="function" aria-pressed="false">数学推导</button>
+              <button data-tab="notes" data-icon="layers" aria-pressed="false">知识点</button>
+            </div>
+            <div id="shader" class="tab">
+              <div class="filebar"><span class="language">GLSL</span>fragment.glsl<div class="spacer"></div>
+                <button id="copy" class="icon" data-icon="copy" aria-label="复制代码" title="复制代码"></button>
+                <button id="restore" class="icon" data-icon="reset" aria-label="恢复本课代码" title="恢复本课代码"></button>
+              </div>
+              <div class="codebox">
+                <pre id="lines" aria-hidden="true"></pre>
+                <div class="codefield">
+                  <pre id="paint" aria-hidden="true"></pre>
+                  <textarea id="code" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="编辑 GLSL 片元代码"></textarea>
+                </div>
+              </div>
+              <div id="errors" role="alert" hidden></div>
+              <div class="runbar">
+                <span id="status" role="status">准备中</span>
+                <div class="spacer"></div>
+                <kbd>Ctrl ↵</kbd>
+                <button class="run" id="run" data-icon="play">运行</button>
+              </div>
+            </div>
+            <article id="math" class="tab reading" hidden></article>
+            <article id="notes" class="tab reading" hidden></article>
+          </section>
+          <section class="panel settings">
+            <div class="toolbar">
+              <h2 data-icon="sliders">参数调节</h2>
+              <div class="spacer"></div>
+              <button id="reset" data-icon="reset">重置</button>
+            </div>
+            <div id="controls"></div>
+          </section>
+        </div>
+      </div>
+      <section class="panel task">
+        <div class="target" data-icon="target"></div>
+        <div class="problem">
+          <h2>动手练习 <span id="done" hidden>已完成</span></h2>
+          <p id="question"></p>
+          <p id="tip" hidden></p>
+          <p id="feedback" role="status"></p>
+        </div>
+        <div class="actions">
+          <button id="hint" data-icon="bulb" aria-expanded="false">查看提示</button>
+          <button id="check" class="outlined" data-icon="check">检查参数</button>
+        </div>
+      </section>
+      <div class="endLinks">
+        <span id="guideLink">在画面上移动指针可读取 UV 和像素颜色</span>
+        <button id="toNotes">在 Cocos 中怎么写 <span data-icon="right"></span></button>
+      </div>
+    </div>
+  </main>
+  <dialog id="dialog">
+    <button id="close" class="icon" data-icon="x" aria-label="关闭"></button>
+    <div id="dialogBody"></div>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+  <noscript>请启用 JavaScript 来运行互动实验。</noscript>
+</body>
+</html>
