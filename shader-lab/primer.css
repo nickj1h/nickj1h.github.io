@@ -1,0 +1,75 @@
+main {max-width:1160px;margin:0 auto;padding:22px 32px 32px}
+#steps {display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#steps a {padding:11px 5px;border-radius:9px;background:#191a22;color:#b8b9ca;gap:10px;border:1px solid var(--edge)}
+#steps b {font:13px var(--mono);color:var(--hint)}
+#steps a[aria-current], .tools button[aria-pressed=true] {color:#d8c7ff;background:#302647;border-color:#61458e}
+#steps a[aria-current] b {color:var(--purple)}
+#steps a:hover, .tools button:hover, #choices button:hover {border-color:var(--purple)}
+.heading {display:block;margin:20px 0 19px}
+.heading h1 {font-size:clamp(22px,2.35vw,30px);outline:0;line-height:1.4;text-wrap:balance}
+.heading p {margin-top:6px;color:#c1c3d2;font-size:15px}
+.pair {display:grid;grid-template-columns:minmax(0,.98fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.lab-head, .tools, .pager, #choices, .tools label {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lab-head, .pager {justify-content:space-between}
+.lab-head {padding:12px 17px;border-bottom:1px solid var(--edge)}
+.lab-head h2 {display:flex;align-items:center}
+.lab-head h2:before {content:"";width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px #6bdbb255}
+#reset {padding:3px 0}
+.stage {position:relative;display:grid;place-items:center;background-color:#10121a;background-image:linear-gradient(#21243188 1px,transparent 1px),linear-gradient(90deg,#21243188 1px,transparent 1px);background-size:24px 24px}
+#demo {width:100%;max-width:480px;height:auto;display:block;outline-offset:-3px;touch-action:pan-y;padding:0;border:0}
+#demo:focus-visible {outline:2px solid var(--purple)}
+#demo[data-mode=geometry], #demo[data-mode=uv], #demo[data-mode=fragments] {cursor:crosshair;touch-action:none}
+#loading {position:absolute;color:var(--mint)}
+.tools {padding:13px 15px;border-top:1px solid var(--edge);gap:7px}
+.tools button, #choices button {padding:7px 12px;background:#20212c;color:#cdd0e1;border-radius:7px;border:1px solid #363849}
+.tools label {font-size:13px;flex:1 0 100%;flex-wrap:nowrap;white-space:nowrap;min-width:170px;gap:12px;padding:4px}
+.tools output {font:14px var(--mono);color:#cdbaff;min-width:34px}
+#stats {background:#15161e;border-top:1px solid var(--edge);padding:11px 17px;font:13px/1.85 var(--mono);color:#c0c3d6;min-height:95px;white-space:pre-wrap;overflow-wrap:anywhere}
+#stats::first-line {color:var(--mint)}
+.guide-text {min-width:0}
+.guide-text article {font-size:15px;line-height:1.84;color:#caccdb}
+article h2 {color:var(--ink);font-size:20px}
+article p, article ol, article details, .formula, pre {margin:12px 0}
+article ol {padding-left:1.65em}
+article li {margin:7px 0;padding-left:3px}
+article li::marker, article a {color:var(--purple)}
+strong {color:#e3d5ff;font-weight:600}
+.formula, pre {padding:12px 16px;font:14px/1.85 var(--mono);border-radius:8px;background:#191b25;color:#c6f0e8;white-space:pre-wrap;overflow-wrap:anywhere}
+.formula {border-left:3px solid var(--purple);background:#211e30;color:#e2d6fd}
+details {border-bottom:1px solid var(--edge);padding-bottom:11px}
+summary {font-weight:550;cursor:pointer;color:#d6c5ff}
+article details p {font-size:14px}
+.quiz {border-radius:12px;padding:15px 18px;border:1px solid #343643;background:#191a22;margin-top:18px}
+.quiz h2 {margin-bottom:12px}
+#choices button {white-space:normal;text-align:left}
+#choices .right {color:#92e6c7;border-color:var(--mint)}
+#choices .wrong {color:#ffbf9b;border-color:#df986b}
+#feedback:not(:empty) {margin-top:12px;color:#dddfeb;line-height:1.7}
+.pager {margin-top:18px}
+#next {margin-left:auto}
+footer {margin:24px auto 0;border-top:1px solid var(--edge);padding-top:16px;text-align:center;color:#a7a9bb;font-size:13px}
+@media (min-width:921px) and (min-height:860px) { .lab {position:sticky;top:85px} }
+@media (max-width:920px) {
+  main {max-width:660px;padding:16px 20px}
+  .pair {grid-template-columns:1fr}
+  #steps {gap:4px}
+  #steps a {flex-direction:column;gap:4px;font-size:13px;padding:8px 3px}
+  .heading {margin:17px 0}
+}
+@media (max-width:560px) {
+  main {padding:12px}
+  .top {padding:0 14px;gap:5px}
+  .top .descriptor {display:none}
+  .brand {font-size:19px;gap:6px}
+  .top .outlined, .pager a {font-size:13px;padding:0 11px}
+  #steps a {font-size:12px;text-align:center;line-height:1.35;justify-content:start;padding:7px 2px;text-wrap:balance}
+  #steps b {font-size:11px}
+  #stats {font-size:12px;padding:10px 12px}
+  .heading p, .guide-text article {font-size:14px}
+  .tools {padding:11px;gap:5px}
+  .tools button {padding:7px 8px;font-size:12px}
+  .tools label {min-width:145px}
+  .formula, pre {padding:11px;font-size:13px}
+  .quiz {padding:14px}
+  .lab-head {padding:9px 13px}
+}

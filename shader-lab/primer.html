@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>00 · 从图片到像素 — Shader Lab</title>
+  <meta name="description" content="拖动四个顶点，看一张图片如何经过三角形、UV 和片元着色器，变成屏幕上的像素。">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="primer.css">
+  <script defer src="primer.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./#1"><svg width="35" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#7f61ed" d="M1 25l17-9 17 9-17 9z"/><path fill="#ab8bff" d="M1 18l17-9 17 9-17 9z"/><path fill="#dbcaff" d="M1 11l17-9 17 9-17 9z"/><path fill="#a88df8" d="M12 11l6-3 6 3-6 3z"/></svg>Shader Lab</a>
+    <span class="descriptor">第 00 课 · 从图片到像素</span>
+    <span class="spacer"></span>
+    <a class="outlined" href="./#1">进入第 01 课 →</a>
+  </header>
+  <main>
+    <nav id="steps" aria-label="第 00 课小节">
+      <a href="#geometry"><b>01</b>图片与三角形</a>
+      <a href="#uv"><b>02</b>UV 坐标</a>
+      <a href="#fragments"><b>03</b>光栅化与片元</a>
+      <a href="#shaders"><b>04</b>着色器分工</a>
+      <a href="#sampling"><b>05</b>缩小与采样</a>
+    </nav>
+    <div class="heading">
+      <h1 id="title" tabindex="-1"></h1>
+      <p id="hint"></p>
+    </div>
+    <div class="pair">
+      <section class="panel lab">
+        <div class="lab-head"><h2 id="labTitle">交互实验</h2><button id="reset">↺ 重置实验</button></div>
+        <div class="stage">
+          <canvas id="demo" width="480" height="480" tabindex="0" aria-labelledby="labTitle" aria-describedby="hint stats">需要支持 Canvas 的浏览器。</canvas>
+          <p id="loading" role="status">正在准备小岛贴图…</p>
+        </div>
+        <div class="tools" data-page="geometry">
+          <button data-wire aria-pressed="true">显示网格</button>
+          <button id="preset">拉动右上角</button>
+          <button id="hideImage" aria-pressed="false">只看几何</button>
+        </div>
+        <div class="tools" data-page="uv" hidden>
+          <button data-uv="image" aria-pressed="true">原图</button>
+          <button data-uv="ramp">UV 色图</button>
+          <button data-uv="mirror">水平翻转</button>
+          <button data-uv="zoom">左下角</button>
+          <button data-uv="center">固定中心</button>
+        </div>
+        <div class="tools" data-page="fragments" hidden>
+          <button id="over" aria-pressed="true">叠加前景</button>
+          <label>前景 α <input id="alpha" type="range" min="0" max="100" value="60"><output for="alpha"></output></label>
+        </div>
+        <div class="tools" data-page="shaders" hidden>
+          <button data-wave="vertex" aria-pressed="true">改顶点</button>
+          <button data-wave="fragment">改片元 UV</button>
+          <button data-wire aria-pressed="true">显示网格</button>
+          <label>横向分段 <input id="segments" type="range" min="1" max="24" value="1"><output for="segments"></output></label>
+        </div>
+        <div class="tools" data-page="sampling" hidden>
+          <button data-pattern="checks" aria-pressed="true">细棋盘</button>
+          <button data-pattern="island">小岛</button>
+          <button data-filter="point" aria-pressed="true">最近邻</button>
+          <button data-filter="mipmap">Mipmap</button>
+          <label>输出边长 <input id="resolution" type="range" min="32" max="512" value="100"><output for="resolution"></output></label>
+        </div>
+        <div id="stats"></div>
+      </section>
+      <div class="guide-text">
+        <article data-page="geometry">
+          <h2>同一张图，可以画在两个地方</h2>
+          <p>假设背包和头像框共用一张小岛图片。背包里是小图标，头像框里放大两倍。两次读取的文件完全相同。<strong>哪几个屏幕像素该亮起来？</strong>光看文件里的 0 和 1，无法知道你把图标摆在哪儿。</p>
+          <ol>
+            <li><strong>文件</strong>有自己的编码规则。以 PNG 为例，解码后才能还原每个位置的颜色。本实验用的是 SVG，先把图形画成 1024 × 1024 的颜色数组。</li>
+            <li><strong>纹理</strong>像 CV 里的图像矩阵。矩阵里一个颜色样本叫纹素（texel）。</li>
+            <li><strong>几何</strong>也由二进制数据表示。图中 0 到 3 号角点叫顶点（vertex）。顶点的位置和连接方式决定图形覆盖屏幕的哪一块。</li>
+          </ol>
+          <div class="formula">三角形 A　0 → 1 → 2<br>三角形 B　2 → 1 → 3</div>
+          <p>试试「只看几何」。两个三角形共用一条边。在 Cocos 中，普通的矩形 Sprite（精灵）可以这样绘制。拖动 3 号点，观察哪半张图跟着变形。</p>
+          <details><summary>同一串 0 和 1 怎么表示颜色或位置？</summary>
+            <p>以一个字节 11111111 为例。按无符号整数读取，它的值是 255。在常见的 RGBA8 纹理中，如果它记录红色通道，归一化后就是 1.0。如果它是顶点索引数组中的无符号 8 位索引，它可以指向编号 255 的顶点。</p>
+            <p>程序会告诉 GPU 每段数据的格式和用途。一张包含透明通道的 PNG 还可能压缩了数据，文件里的连续四个字节不能直接当成一个像素的 RGBA 值。下一节可以点选图案，查看采样结果中红色通道的 8 位表示。</p>
+          </details>
+          <details><summary>为什么选三个点？可以直接复制吗？</summary>
+            <p>三个不共线的点能确定一个平面，围出最简单的多边形。即使移动一个角，每个三角形仍可单独计算内部坐标。四个任意的空间点却可能不共面。</p>
+            <p>如果源和目标的像素格式、尺寸与布局匹配，直接复制就够了。游戏里要反复平移、旋转、缩放和叠加图片，三角形光栅化能统一处理这些情况。绘图也可以走其他路径。</p>
+            <p>本站 WebGL 预览提交 4 个顶点，用三角形带依次拼出上面两片。图中的数字表示连接关系，没有给原图沿对角线切文件。</p>
+            <pre>gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);</pre>
+          </details>
+          <details><summary>线性代数 · 只知道三个角，怎样求内部的 UV？</summary>
+            <p>取三角形顶点 A、B、C 和屏幕点 P。用两条边作为基向量，解一个 2 × 2 线性方程组。</p>
+            <pre>[ B−A  C−A ] [ β  γ ]ᵀ = P−A
+α = 1−β−γ
+UV(P) = α UV(A) + β UV(B) + γ UV(C)</pre>
+            <p>三个权重都是非负数时，P 落在三角形内或边上。这组数叫重心坐标。点击图面，观察读数。这里三个顶点的齐次分量 w 都是 1。透视投影时还需要透视校正。</p>
+          </details>
+        </article>
+        <article data-page="uv" hidden>
+          <h2>屏幕坐标找位置，UV 找颜色</h2>
+          <p>把纹理当成一张地图。<strong>U 表示横向走了多少，V 表示纵向走了多少。</strong>这个实验约定左下角是 (0, 0)，右上角是 (1, 1)。换一张更大的图片，(0.5, 0.5) 仍然指向中心。</p>
+          <p>为了跟位置 (x, y) 区分，纹理坐标习惯写成 (u, v)。四个角各带一对 UV。光栅化时，GPU 根据顶点的 UV 插值，算出内部各处的 UV。片元着色器拿它去纹理里查询颜色，这一步叫<strong>采样</strong>。</p>
+          <pre>vec2 uv = v_uv;
+vec4 color = texture2D(u_image, uv);</pre>
+          <p>点击月亮，再切换「水平翻转」。探针留在原地，取色位置变成 (1−u, v)。切到「UV 色图」，红色通道显示 U，绿色通道显示 V。右上角会变成什么颜色？</p>
+          <details><summary>从 OpenCV 的行列下标推到 UV</summary>
+            <p>设图像宽 W、高 H，数组第 0 行在顶部。第 i 列、第 j 行的纹素中心对应</p>
+            <pre>u = (i + 0.5) / W
+v = 1 − (j + 0.5) / H</pre>
+            <p>加 0.5 是为了落在格子中心。这里 V 向上，而数组行号向下。不同引擎和上传设置可能翻转 V。用一张上下有明显区别的图检查最直观。</p>
+            <p>本页用最近邻取样，边界限制在图内。正式实验默认使用双线性过滤。偶数边长的图像中心处在四个纹素之间，双线性过滤会取它们的均值。</p>
+          </details>
+          <details><summary>为什么改 UV 能放大或翻转？</summary>
+            <p>和 CV 里的逆向映射一样，每个输出位置主动查找源图。UV 乘 0.5 后，整块输出只访问原图左下四分之一。把 UV 固定在中心，所有位置就都读同一个颜色。</p>
+            <pre>vec2 mirror = vec2(1.0 - uv.x, uv.y);
+vec2 zoom = uv * 0.5;</pre>
+            <a href="./#3">转到第 03 课动手改 UV →</a>
+          </details>
+        </article>
+        <article data-page="fragments" hidden>
+          <h2>一个像素为什么会收到两份颜色？</h2>
+          <p>把屏幕放大成 16 × 16 个格子。GPU 要先判断三角形覆盖了哪些采样点，再生成带有位置、深度和插值属性的<strong>片元（fragment）</strong>。这一步叫光栅化。</p>
+          <p>这里每格只看中心一个采样点。蓝色背景铺满整屏，橙色前景盖住中间 8 × 8 格。点一下里面，再点一下外面，看看同一个屏幕位置收到了几份候选结果。</p>
+          <div class="formula">纹素　源纹理里的数据<br>片元　图形对某个位置的一次候选贡献<br>像素　输出图像中的一个格子</div>
+          <p>片元着色器计算源颜色。这里的背景不透明，前景采用普通透明度混合。拖动 α，看看读数怎样变。</p>
+          <pre>输出 = α × 前景 + (1 − α) × 背景</pre>
+          <details><summary>α 拉到 0，和关掉前景一样吗？</summary>
+            <p>画面一样。这个模拟仍然为透明前景生成片元，关掉前景才会省下那 64 份工作。同一位置被重复绘制叫过度绘制（overdraw）。</p>
+            <p>真实 GPU 还可能通过深度、模板测试提前剔除片元，着色器也能用 discard 丢弃结果。多重采样还会改变片元和采样点的对应关系。这里的计数用于理解覆盖，不能直接当成 GPU 性能计数器。</p>
+          </details>
+        </article>
+        <article data-page="shaders" hidden>
+          <h2>让小岛图片像旗子一样起伏</h2>
+          <p><strong>着色器（Shader）</strong>是运行在 GPU 上的小程序。先看本站 WebGL 课里能直接接触的两个阶段。</p>
+          <ol>
+            <li><strong>顶点着色器</strong>处理顶点，输出裁剪空间位置，还可以传出 UV 等属性。试试「改顶点」，把横向分段从 1 加到 12。</li>
+            <li>GPU 把顶点组装成三角形，处理裁剪和视口变换，再光栅化并插值。现在有了许多片元。</li>
+            <li><strong>片元着色器</strong>计算每个片元的颜色等输出。切到「改片元 UV」，观察小岛内部与矩形轮廓。通过测试的结果再按设置混合、写入帧缓冲。</li>
+          </ol>
+          <div class="formula">顶点位移　Δy = A sin(2πu)<br>采样偏移　v′ = v − A sin(2πu)</div>
+          <p>只有一段时，左右两端恰好都落在正弦波的零点。中间没有顶点可抬高。片元可以独立修改取样位置，但无法在原三角形覆盖范围外新增片元。</p>
+          <details><summary>还有哪些着色器？</summary>
+            <p><strong>曲面细分着色器</strong>控制细分密度和新顶点的位置。<strong>几何着色器</strong>接收图元并输出图元。<strong>网格着色器</strong>能按工作组生成顶点和图元。</p>
+            <p><strong>计算着色器</strong>适合并行处理数组、粒子或卷积，工作项可以自己定义。<strong>光线追踪着色器</strong>可以生成射线、处理命中或未命中等事件。</p>
+            <p>这些能力取决于图形 API 和硬件。本站的 WebGL 1 实验只用顶点和片元着色器。第 01 课编辑的 shade 函数由片元着色器调用。</p>
+          </details>
+          <details><summary>和 CV 的相机投影矩阵有什么关系？</summary>
+            <p>在常见的三维顶点着色器里，用列向量表示一个局部点。M 把它放进世界，V 转到相机空间，P 投到裁剪空间。</p>
+            <pre>p_clip = P · V · M · [x, y, z, 1]ᵀ
+p_ndc = p_clip.xyz / p_clip.w</pre>
+            <p>最后的齐次除法类似针孔相机中除以深度。本站全屏矩形已给好裁剪空间的 xy，因此顶点程序可以直接写出位置。</p>
+            <pre>v_uv = 0.5 + 0.5 * position;
+gl_Position = vec4(position, 0., 1.);</pre>
+            <a href="./#13">到第 13 课继续学习空间变换 →</a>
+          </details>
+        </article>
+        <article data-page="sampling" hidden>
+          <h2>先数输出位置，再考虑怎样取色</h2>
+          <p>想象把 1024 × 1024 的背包图标画进 100 × 100 的正方形。假设它刚好对齐像素，两个三角形没有额外重叠，每像素一个采样点，整张图都可见。</p>
+          <div class="formula">原图　1,048,576 个纹素<br>几何　4 个顶点，2 个三角形<br>输出　10,000 个像素，约 10,000 个片元</div>
+          <p>一个输出像素大约覆盖原图 <strong>10.24 × 10.24</strong> 的范围。这个面积描述的是它代表多大一片源图，实际读几次纹理取决于过滤方式。</p>
+          <p>用「最近邻」看细棋盘，慢慢改变边长，观察凭空出现的大条纹。切换到「Mipmap」再试。预先把高频细节平均掉，缩小时就不容易产生这种混叠。切回小岛验证自然图像的效果。</p>
+          <details><summary>和 CV 图像金字塔、低通滤波的联系</summary>
+            <p>这个实验每层把相邻 2 × 2 个样本取平均，宽高各减半。等比例缩小时，可用下面的近似式选择层级。</p>
+            <pre>LOD = log₂(原图边长 / 输出边长)
+log₂(1024 / 100) ≈ 3.36</pre>
+            <p>第 3 层是 128 × 128，第 4 层是 64 × 64。本页在两层内分别做双线性采样，再按 0.36 的小数部分混合。真实 GPU 通常还会根据相邻片元的 UV 变化估计覆盖范围。</p>
+            <a href="./#17">进入第 17 课比较纹理过滤 →</a>
+          </details>
+        </article>
+        <section class="quiz" aria-label="随堂练习">
+          <h2 id="question"></h2>
+          <div id="choices"></div>
+          <p id="feedback" role="status"></p>
+        </section>
+        <nav class="pager" aria-label="小节切换">
+          <a class="outlined" id="previous"></a>
+          <a class="primary" id="next"></a>
+        </nav>
+      </div>
+    </div>
+    <footer>本课用 Canvas 2D 和 JavaScript 模拟渲染步骤。第 01 课起可直接运行 WebGL 着色器。课前练习不计入 20 课进度。</footer>
+    <noscript>请启用 JavaScript 运行交互实验。</noscript>
+  </main>
+</body>
+</html>

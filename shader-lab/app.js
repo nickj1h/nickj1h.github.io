@@ -83,7 +83,7 @@ function notify(text) {
 
 function navigation() {
   let completed = 0;
-  let links = '';
+  let links = '<h3>课前图解</h3><a href="primer.html"><span class="thumb t1"></span><b>00</b>从图片到像素</a>';
   let bars = '';
   for (let i = 0; i < courses.length; i++) {
     if (i === 0) links += '<h3>基础实验</h3>';
@@ -396,6 +396,12 @@ function makeLecture() {
   const chapter = workshop ? lesson : lectures[index];
   const article = el('lecture');
   article.replaceChildren();
+  if (index === 0) {
+    const primer = makeText('a', '先看第 00 课 · 画图片为什么需要三角形？ →', 'routeLink');
+    primer.style.marginTop = '16px';
+    primer.href = 'primer.html';
+    article.append(primer);
+  }
   for (const section of chapter.sections) {
     const block = document.createElement('section');
     const h = document.createElement('h2');
