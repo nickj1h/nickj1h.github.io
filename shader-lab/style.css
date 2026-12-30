@@ -237,3 +237,88 @@ dialog strong { color:var(--purple) }
 #dialogBody a { color:var(--purple); padding:4px 0 }
 #dialogBody a:hover { text-decoration:underline }
 
+/* 长讲义跟随页面滚动，桌面上让对照画面始终可见。 */
+.quizProgress { margin-top:12px; margin-bottom:0; font-size:12px; color:var(--soft) }
+.quizProgress strong { font-weight:400 }
+#quizCount { color:var(--mint); font:12px var(--mono) }
+.workspace { scroll-margin-top:calc(var(--top) + 10px) }
+.tabs { justify-content:space-between; gap:7px }
+.tabs button { gap:5px }
+.study .heading { align-items:flex-start }
+.study .switch { flex:none; margin-top:18px }
+.study h1 { font-size:clamp(22px,2.1vw,29px); line-height:1.45; text-wrap:balance }
+.study #intro { max-width:70em; color:#c2c4d2; line-height:1.8 }
+.study .editor { overflow:visible; min-height:0; height:auto }
+.study .tabs { position:sticky; top:var(--top); z-index:2; border-radius:14px 14px 0 0 }
+.study .preview { position:sticky; top:calc(var(--top) + 12px) }
+.study:not(.expanded) .viewport { width:min(calc(100% - 28px),max(310px,calc(100dvh - 335px))); align-self:center }
+.study .readout { height:35px }
+.study.expanded .preview { position:fixed; top:0 }
+.expanded #demo { display:none }
+#demo { padding:13px 17px 15px; border-top:1px solid var(--edge) }
+#modes { display:flex; gap:5px; padding:4px; background:#101118; border:1px solid var(--edge); border-radius:9px }
+#modes button { flex:1; border-radius:6px; font-size:14px; line-height:34px; color:#bfc0cf }
+#modes button[aria-pressed=true] { background:#3a2e58; color:#dfd1ff; box-shadow:inset 0 0 0 1px #644f91 }
+#caption { line-height:1.7; font-size:14px; margin:10px 0 11px; color:#c6c7d8 }
+#sampleCode, #tryCode { font-size:13px }
+#tryCode { float:right; color:#c9b3ff; flex-direction:row-reverse }
+#lecture { padding:0 clamp(19px,2vw,32px) }
+#lecture section { padding:24px 0; border-bottom:1px solid var(--edge) }
+#lecture section:last-child { border-bottom:0 }
+#lecture h2 { font-size:18px; line-height:1.55; text-wrap:pretty }
+#lecture p, #quiz p { font-size:15px; line-height:1.95; color:#c8cad8; margin-top:12px; overflow-wrap:anywhere }
+#lecture strong { color:#e0cfff; font-weight:600 }
+#lecture code { color:#9de0d2; font: .94em var(--mono) }
+#lecture figure { margin:18px 0 0; padding:20px 14px 14px; border-radius:10px; background:#111219; color:#dedfee }
+#lecture figure svg { display:block; width:100%; max-width:385px; margin:auto }
+#lecture figcaption { color:#b8bacb; font-size:14px; line-height:1.8; margin-top:10px }
+#lecture pre, #dialogBody pre {
+  padding:13px 16px; background:#111218; border:1px solid #30303c; margin:16px 0 0;
+  color:#bcd6ff; font:14px/1.8 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; border-radius:9px;
+}
+#dialog:has(pre) { width:min(92vw,610px) }
+#dialogBody pre { font-size:13px; line-height:1.55 }
+#quiz { margin-top:20px; padding:24px clamp(18px,2vw,32px) }
+#quiz h2 { margin:10px 0 18px; font-size:18px }
+#options { display:grid; grid-template-columns:repeat(3,1fr); gap:12px }
+#options button { color:#d2d2df; font-size:14px; border-radius:9px; background:#12131b; border:1px solid #383949; padding:12px; gap:12px; justify-content:flex-start; text-align:left; white-space:normal }
+#options b { font:600 14px var(--mono); color:var(--purple) }
+#options button:hover { border-color:var(--purple) }
+#options .correct { border-color:var(--mint); background:#162c2b }
+#options .retry { border-color:#e0ab70; background:#32271d }
+#quiz .correct { color:var(--mint) }
+#quiz .retry { color:#edc785 }
+#reason:empty { display:none }
+.quizEnd { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--edge); margin-top:21px; padding-top:19px; gap:18px }
+#quiz #bridge { margin:0; font-size:14px }
+@media (min-width:851px) {
+  .study .workspace { grid-template-columns:minmax(0, 0.85fr) minmax(0, 1.15fr) }
+}
+@media (max-width:1250px) {
+  .tabs { padding-inline:14px }
+  .tabs button { font-size:13px }
+}
+@media (max-width:950px) {
+  .tabs svg { display:none }
+}
+@media (max-width:850px) {
+  .study .preview { position:static }
+  .study .heading { gap:3px; display:grid; grid-template-columns:auto 1fr; align-items:center }
+  .study .heading > div:first-child { display:contents }
+  .study .heading h1 { grid-column:1 / -1; grid-row:2 }
+  .study .switch { margin-top:0; justify-self:end }
+  .study #intro { font-size:14px }
+  #options { grid-template-columns:1fr; gap:8px }
+  .quizEnd { flex-wrap:wrap }
+  #lecture h2, #quiz h2 { font-size:17px }
+  #lecture pre { font-size:13px }
+  #lecture section { padding:20px 0 }
+}
+@media (max-width:390px) {
+  .study .eyebrow { letter-spacing:0 }
+  .study .switch button { padding-inline:6px }
+  #demo { padding-inline:12px }
+  #modes button { font-size:12px }
+  .tabs { padding-inline:11px; gap:5px }
+}
+

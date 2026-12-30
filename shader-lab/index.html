@@ -11,6 +11,8 @@
   <script src="lessons.js" defer></script>
   <script src="advanced.js" defer></script>
   <script src="theory.js" defer></script>
+  <script src="lectures.js" defer></script>
+  <script src="comparisons.js" defer></script>
   <script src="renderer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
@@ -29,8 +31,9 @@
   </header>
   <div id="veil" hidden></div>
   <aside id="side">
-    <div class="progressTitle"><strong>学习进度</strong><span id="count"></span></div>
+    <div class="progressTitle"><strong>动手练习</strong><span id="count"></span></div>
     <div id="progress"></div>
+    <div class="progressTitle quizProgress"><strong>概念自测</strong><span id="quizCount"></span></div>
     <nav aria-label="课程目录" id="chapters"></nav>
     <div class="sideFoot"><span class="dot"></span><span id="saveState">进度保存在本机</span></div>
   </aside>
@@ -50,7 +53,7 @@
       <div class="workspace">
         <section class="panel preview" id="preview">
           <div class="toolbar">
-            <h2><i class="dot"></i>实时预览</h2>
+            <h2><i class="dot"></i><span id="previewTitle">实时预览</span></h2>
             <div class="spacer"></div>
             <button id="play" class="icon" aria-label="暂停动画" hidden></button>
             <button id="upload" class="icon" title="载入本地图片" aria-label="载入本地图片" data-icon="upload"></button>
@@ -66,15 +69,26 @@
             <div class="badge" id="badge" hidden>原图</div>
           </div>
           <div class="readout"><span data-icon="cross"></span><span id="uv">UV 0.50, 0.50</span><div class="spacer"></div><i id="sample"></i><span id="hex">—</span></div>
+          <div id="demo" hidden>
+            <div id="modes" aria-label="切换实验条件">
+              <button id="modeA"></button>
+              <button id="modeB"></button>
+            </div>
+            <p id="caption"></p>
+            <button id="sampleCode" data-icon="code">查看对照代码</button>
+            <button id="tryCode" data-icon="right">进入代码实验</button>
+          </div>
         </section>
         <div class="stack">
           <section class="panel editor">
             <div class="tabs">
-              <button data-tab="shader" data-icon="code" aria-pressed="true">Shader 代码</button>
+              <button data-tab="lecture" data-icon="book" aria-pressed="true">讲义</button>
+              <button data-tab="shader" data-icon="code" aria-pressed="false">代码实验</button>
               <button data-tab="math" data-icon="function" aria-pressed="false">数学推导</button>
               <button data-tab="notes" data-icon="layers" aria-pressed="false">知识点</button>
             </div>
-            <div id="shader" class="tab">
+            <article id="lecture" class="tab"></article>
+            <div id="shader" class="tab" hidden>
               <div class="filebar"><span class="language">GLSL</span>fragment.glsl<div class="spacer"></div>
                 <button id="copy" class="icon" data-icon="copy" aria-label="复制代码" title="复制代码"></button>
                 <button id="restore" class="icon" data-icon="reset" aria-label="恢复本课代码" title="恢复本课代码"></button>
@@ -97,7 +111,7 @@
             <article id="math" class="tab reading" hidden></article>
             <article id="notes" class="tab reading" hidden></article>
           </section>
-          <section class="panel settings">
+          <section class="panel settings" id="settings">
             <div class="toolbar">
               <h2 data-icon="sliders">参数调节</h2>
               <div class="spacer"></div>
@@ -107,7 +121,7 @@
           </section>
         </div>
       </div>
-      <section class="panel task">
+      <section class="panel task" id="task">
         <div class="target" data-icon="target"></div>
         <div class="problem">
           <h2>动手练习 <span id="done" hidden>已完成</span></h2>
@@ -120,6 +134,13 @@
           <button id="check" class="outlined" data-icon="check">检查参数</button>
         </div>
       </section>
+      <section id="quiz" class="panel" aria-labelledby="quizTitle">
+        <div class="eyebrow">PREDICT · 概念自测</div>
+        <h2 id="quizTitle"></h2>
+        <div id="options"></div>
+        <p id="reason" role="status"></p>
+        <div class="quizEnd"><p id="bridge"></p><button class="primary" id="practice">去写代码 <span data-icon="right"></span></button></div>
+      </section>
       <div class="endLinks">
         <span id="guideLink">在画面上移动指针可读取 UV 和像素颜色</span>
         <button id="toNotes">在 Cocos 中怎么写 <span data-icon="right"></span></button>
@@ -131,6 +152,47 @@
     <div id="dialogBody"></div>
   </dialog>
   <div role="status" id="toast" hidden></div>
+  <template id="sampling">
+    <figure>
+      <svg viewBox="0 0 360 162" aria-label="最近邻放大，左图每个纹素的颜色在右图对应四个像素" role="img">
+        <g id="fourColors">
+          <rect width="58" height="58" fill="#9075df"/>
+          <rect x="58" width="58" height="58" fill="#f1ce86"/>
+          <rect y="58" width="58" height="58" fill="#66c6b2"/>
+          <rect x="58" y="58" width="58" height="58" fill="#d48589"/>
+          <path d="M58 0V116 M0 58H116" stroke="#111219" stroke-width="2"/>
+        </g>
+        <use href="#fourColors" x="244"/>
+        <path d="M273 0V116 M331 0V116 M244 29H360 M244 87H360" stroke="#111219" stroke-width="2"/>
+        <path d="M149 58H211 M201 49L211 58L201 67" stroke="#c1b1ff" fill="none" stroke-width="2"/>
+        <g text-anchor="middle" fill="currentColor" font-size="14">
+          <text x="58" y="146">2 × 2 个纹素</text>
+          <text x="180" y="40">最近邻</text>
+          <text x="302" y="146">4 × 4 个像素</text>
+        </g>
+      </svg>
+      <figcaption>看右上角的黄色区域。显示位置多了，原图提供的颜色信息有增加吗？</figcaption>
+    </figure>
+  </template>
+  <template id="falloff">
+    <figure>
+      <svg viewBox="0 0 360 190" aria-label="灯光权重随距离变化，线性曲线在边缘有折角，平滑曲线在边缘与横轴相切" role="img">
+        <path d="M28 44H342 M28 99H342 M28 154H342 M28 44V154 M163 44V154 M298 44V154" stroke="#383943" fill="none"/>
+        <g fill="none" stroke-width="2.6">
+          <path d="M28 44L298 154H342 M40 15H66" stroke="#f1ce86" stroke-dasharray="6 4"/>
+          <path d="M28 44C118 44 208 154 298 154H342 M173 15H201" stroke="#72e1c1"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="74" y="20">线性衰减</text>
+          <text x="209" y="20">平滑衰减</text>
+          <text x="7" y="49">1</text><text x="7" y="158">0</text>
+          <text x="14" y="178">光心</text><text x="163" y="178" text-anchor="middle">半径中点</text>
+          <text x="298" y="178" text-anchor="middle">边缘</text>
+        </g>
+      </svg>
+      <figcaption>横轴是离光心的距离，纵轴是暖灯权重。两条曲线在半径中点相交，靠近边缘时，哪一条先放缓了下降速度？</figcaption>
+    </figure>
+  </template>
   <noscript>请启用 JavaScript 来运行互动实验。</noscript>
 </body>
 </html>

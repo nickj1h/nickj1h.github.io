@@ -44,6 +44,7 @@ let time = 0, animated = false, paused = false, comparing = false;
 let lastTick = 0, frame = 0, messageTimer, activeURL;
 let cursor = [0.5, 0.5];
 let valid = false;
+let demoIndex = 0;
 try {
   records = JSON.parse(localStorage.getItem(key)) || {};
 } catch {
@@ -88,6 +89,8 @@ function navigation() {
   el('chapters').innerHTML = links;
   el('progress').innerHTML = bars;
   el('count').textContent = completed + ' / ' + courses.length;
+  const understood = courses.filter((course, i) => records[i]?.understood).length;
+  el('quizCount').textContent = understood + ' / ' + courses.length;
   el('done').hidden = !records[index].done;
   return completed;
 }
@@ -343,14 +346,152 @@ function reading() {
   notes.append(heading, body, map, detail);
 }
 
+/** 讲义只接受正文、术语和行内代码，保留 GLSL 符号原样。 */
+function paragraph(text) {
+  const p = document.createElement('p');
+  for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g)) {
+    if (part.startsWith('**') || part.startsWith('`')) {
+      const bold = part.startsWith('**');
+      const tag = document.createElement(bold ? 'strong' : 'code');
+      const n = bold ? 2 : 1;
+      tag.textContent = part.slice(n, -n);
+      p.append(tag);
+    } else {
+      p.append(part);
+    }
+  }
+  return p;
+}
+
+function makeLecture() {
+  const chapter = lectures[index];
+  const article = el('lecture');
+  article.replaceChildren();
+  for (const section of chapter.sections) {
+    const block = document.createElement('section');
+    const h = document.createElement('h2');
+    h.textContent = section.title;
+    block.append(h);
+    for (const text of section.paragraphs) block.append(paragraph(text));
+    if (section.figure) {
+      const diagram = el(section.figure);
+      block.append(diagram.content.cloneNode(true));
+    }
+    if (section.formula) {
+      const formula = document.createElement('pre');
+      formula.textContent = section.formula;
+      block.append(formula);
+    }
+    article.append(block);
+  }
+  const question = chapter.prediction;
+  el('quizTitle').textContent = question.question;
+  el('options').replaceChildren();
+  el('reason').textContent = '';
+  el('bridge').textContent = chapter.bridge;
+  for (const [n, text] of question.options.entries()) {
+    const choice = document.createElement('button');
+    const letter = document.createElement('b');
+    letter.textContent = 'ABC'[n];
+    choice.append(letter, text);
+    choice.setAttribute('aria-pressed', 'false');
+    choice.onclick = () => answer(n);
+    el('options').append(choice);
+  }
+  if (records[index].understood) answer(question.correct);
+  el('modeA').textContent = 'A　' + comparisons[index][0].label;
+  el('modeB').textContent = 'B　' + comparisons[index][1].label;
+}
+
+/** 自测独立于原有的调参进度，选错时解释推理在哪一步出现了偏差。 */
+function answer(n) {
+  const question = lectures[index].prediction;
+  const ok = n === question.correct;
+  const feedback = el('reason');
+  feedback.className = ok ? 'correct' : 'retry';
+  feedback.textContent = (ok ? '预测正确。' : '再想一步。') + question.explanations[n];
+  for (const [i, button] of Array.from(el('options').children).entries()) {
+    button.setAttribute('aria-pressed', String(i === n));
+    button.className = '';
+    if (i === n) button.className = feedback.className;
+  }
+  if (ok && !records[index].understood) {
+    records[index].understood = true;
+    save();
+    navigation();
+  }
+}
+
+/** 对照用独立片元程序，退出讲义时恢复读者上次成功运行的代码。 */
+function loadProgram(source) {
+  if (!viewer) return;
+  animated = viewer.build(source, lesson.controls);
+  paused = false;
+  time = 0;
+  compare(false);
+}
+
+function showDemo(n) {
+  demoIndex = n;
+  const item = comparisons[index][n];
+  el('modeA').setAttribute('aria-pressed', String(n === 0));
+  el('modeB').setAttribute('aria-pressed', String(n === 1));
+  el('caption').textContent = item.caption;
+  if (viewer) {
+    loadProgram(item.source);
+  } else {
+    el('caption').textContent = '当前只显示原图。请开启浏览器的 WebGL 支持来运行实验。';
+  }
+}
+
+function openExperiment() {
+  showTab('shader');
+  document.querySelector('.workspace').scrollIntoView({block:'start'});
+}
+el('modeA').onclick = () => showDemo(0);
+el('modeB').onclick = () => showDemo(1);
+el('tryCode').onclick = openExperiment;
+el('practice').onclick = openExperiment;
+el('sampleCode').onclick = () => {
+  const body = el('dialogBody');
+  body.replaceChildren();
+  const title = document.createElement('h2');
+  title.textContent = '对照实验 · ' + lesson.title;
+  body.append(title);
+  for (const [i, item] of comparisons[index].entries()) {
+    const heading = document.createElement('h3');
+    heading.textContent = 'AB'[i] + '　' + item.label;
+    const snippet = document.createElement('pre');
+    snippet.textContent = item.source;
+    body.append(heading, snippet, paragraph(item.caption));
+  }
+  el('dialog').showModal();
+  el('dialog').scrollTop = 0;
+};
+
 function showTab(id) {
+  const wasReading = tab === 'lecture';
+  const lecture = id === 'lecture';
   tab = id;
+  document.body.classList.toggle('study', lecture);
+  el('demo').hidden = !lecture;
+  el('quiz').hidden = !lecture;
+  el('settings').hidden = lecture;
+  el('task').hidden = lecture;
+  el('previewTitle').textContent = lecture ? '对照实验' : '实时预览';
+  el('title').textContent = lecture ? lectures[index].question : lesson.title;
+  el('intro').textContent = lecture ? lectures[index].lead : lesson.intro;
+  if (!lecture && index === 3) el('intro').textContent = '点击画面可以移动光心。' + lesson.intro;
+  const topic = lecture ? lesson.title : lesson.subtitle;
+  el('eyebrow').textContent = 'LESSON ' + pad(index + 1) + '   /   ' + topic;
   if (tab !== 'math') el('marker').hidden = true;
   for (const btn of document.querySelectorAll('[data-tab]')) {
     const selected = btn.dataset.tab === id;
     btn.setAttribute('aria-pressed', String(selected));
     el(btn.dataset.tab).hidden = !selected;
   }
+  if (lecture) showDemo(demoIndex);
+  else if (wasReading) loadProgram(lastGood);
   if (tab === 'math') liveMath();
   if (tab === 'shader') syncScroll();
 }
@@ -365,11 +506,7 @@ function navigate() {
   values = saved.values || {};
   lastGood = saved.lastGood || lesson.code;
   cursor = [0.5, 0.5];
-  el('title').textContent = lesson.title;
   document.title = lesson.title + ' · Shader Lab';
-  el('eyebrow').textContent = 'LESSON ' + pad(index + 1) + '   /   ' + lesson.subtitle;
-  el('intro').textContent = lesson.intro;
-  if (index === 3) el('intro').textContent = '点击画面可以移动光心。' + lesson.intro;
   el('question').textContent = lesson.challenge;
   el('feedback').textContent = '';
   el('tip').textContent = lesson.hint;
@@ -380,12 +517,13 @@ function navigate() {
   el('next').innerHTML = (final ? '课程回顾' : '下一课') + icon('right');
   navigation();
   reading();
+  makeLecture();
   setupControls();
   code.value = saved.code ?? lesson.code;
   code.scrollTop = 0;
   code.scrollLeft = 0;
   highlight();
-  showTab('shader');
+  demoIndex = 0;
   if (viewer) {
     animated = viewer.build(lesson.code, lesson.controls);
     if (lastGood !== lesson.code && lastGood !== code.value) {
@@ -396,8 +534,8 @@ function navigate() {
       }
     }
   }
-  compare(false);
   run();
+  showTab('lecture');
   menu(false);
   window.scrollTo(0, 0);
 }
@@ -437,7 +575,8 @@ function dialog(title, paragraphs) {
 
 function guide() {
   dialog('第一次写 Shader', [
-    '<strong>01　先拖滑杆</strong><br>Shader 会给每个像素算出一种颜色。试着把亮度从 1 降到 0.5，再点「原图」对比。把指针停在画面上可以取色。',
+    '<strong>从一个问题出发</strong><br>先读讲义开头的问题，切换 A / B 对照画面。能用自己的话说出哪一步计算导致了差异，再试试讲义末尾的概念自测。对照实验使用独立示例，不会覆盖你写的代码。',
+    '<strong>01　验证你的预测</strong><br>打开第一课的「代码实验」。如果窗户的颜色是 #C8A060，亮度从 1 降到 0.5，三个通道各减半，就得到 #645030。挑一点试算，再把指针停在相同位置取色，点「原图」对比。',
     '<strong>02　改一行代码</strong><br>在 return col; 前加上 <code>col.r = 0.0;</code>，点击「运行」或按 Ctrl / ⌘ + Enter。语法错误时保留上一次成功的画面。代码和参数可分别重置。',
     '<strong>03　把直觉连到数学</strong><br>「数学推导」解释公式，「知识点」提供 GLSL 语法与 Cocos 对照。练习只检查滑杆目标值，代码可以自由探索。',
     '<strong>04　带上自己的贴图</strong><br>点击预览上方的上传图标，图片只在本地处理，居中裁成正方形。进度与代码保存在当前浏览器，图片不会保存。'
@@ -496,15 +635,20 @@ el('next').onclick = () => {
     location.hash = String(index + 2);
     return;
   }
-  const done = navigation();
+  navigation();
   const links = courses.map((c, i) => '<a href="#' + (i + 1) + '">' + (records[i]?.done ? '✓ ' : '○ ') + pad(i + 1) + '　' + c.title + '</a>');
-  dialog('已完成 ' + done + ' / ' + courses.length + ' 个练习', ['点击课名可以回到任意一课。', links.join('<br>')]);
+  const summary = '概念自测　' + el('quizCount').textContent + '　　动手练习　' + el('count').textContent;
+  dialog('课程回顾', [summary, '下方的勾表示已完成动手练习。点击课名可以回到任意一课。', links.join('<br>')]);
 };
 el('dialogBody').onclick = e => {
   if (e.target.closest('a')) el('dialog').close();
 };
 for (const button of document.querySelectorAll('[data-tab]')) {
-  button.onclick = () => showTab(button.dataset.tab);
+  button.onclick = () => {
+    const top = document.querySelector('.workspace').getBoundingClientRect().top;
+    showTab(button.dataset.tab);
+    if (top < 0) document.querySelector('.workspace').scrollIntoView({block:'start'});
+  };
 }
 el('toNotes').onclick = () => {
   showTab('notes');
@@ -554,7 +698,7 @@ function inspectPoint(e) {
 el('view').addEventListener('pointermove', inspectPoint);
 el('view').addEventListener('pointerdown', e => {
   inspectPoint(e);
-  if (index === 3 && !comparing) {
+  if (tab !== 'lecture' && index === 3 && !comparing) {
     setValue(lesson.controls[0], cursor[0]);
     setValue(lesson.controls[1], cursor[1]);
     refreshValues();
