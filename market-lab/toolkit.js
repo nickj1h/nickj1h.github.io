@@ -348,12 +348,8 @@ function downloadMemo() {
   }
   addBlock('复盘与下一步', draft.review);
   lines.push('情景估值采用两阶段税前股息折现。仅供研究练习，不构成投资建议。');
-  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = 'Market-Lab-' + memoMode + '-' + (draft.date || 'notes') + '.md';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  const file = 'Market-Lab-' + memoMode + '-' + (draft.date || 'notes') + '.md';
+  downloadText(file, lines.join('\n'), 'text/markdown');
 }
 
 

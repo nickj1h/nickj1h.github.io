@@ -376,7 +376,10 @@ $('kicker').onclick = event => {
   if (!event.target.closest('button')) return;
   const lesson = lessons[index];
   const intro = '<p>课程数据为静态历史切片。修改实验参数后得到的是在所选假设下的计算结果。</p>';
-  showDialog('第 ' + pad(index+1) + ' 课 · 数据与资料', intro + '<div class="sources">' + sourceLinks(lesson) + '</div>');
+  showDialog('第 ' + pad(index+1) + ' 课 · 数据与资料', intro + downloadMenu(index + 1) + '<div class="sources">' + sourceLinks(lesson) + '</div>');
+  for (const button of $('modal-body').querySelectorAll('[data-csv]')) {
+    button.onclick = () => downloadCsv(button.dataset.csv);
+  }
 };
 
 function renderQuestions() {
@@ -559,9 +562,12 @@ function renderLesson() {
   drawer(false);
   const current = $('chapters').querySelector('[aria-current]');
   if (!narrow.matches) {
-    const unitStart = index % 4 === 0;
-    if (unitStart) current.previousElementSibling.scrollIntoView({block: 'start'});
-    else current.scrollIntoView({block: 'nearest'});
+    const heading = $('chapters').querySelectorAll('h2')[Math.floor(index / 4)];
+    const bounds = $('chapters').getBoundingClientRect();
+    const selected = current.getBoundingClientRect();
+    const outside = selected.top < bounds.top + 10 || selected.bottom > bounds.bottom - 10;
+    if (outside || index % 4 === 0) heading.scrollIntoView({block: 'start'});
+    current.scrollIntoView({block: 'nearest'});
   }
   window.scrollTo(0, 0);
   $('lesson-title').focus({preventScroll: true});

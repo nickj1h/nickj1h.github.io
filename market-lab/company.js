@@ -1,7 +1,7 @@
 'use strict';
 
 function showBalance() {
-  const [past, current] = balance;
+  const [past, current] = balance.slice(-2);
   const fields = [
     ['应收账款', 'receivable'], ['应收票据', 'bills'], ['存货', 'stock'],
     ['合同负债', 'advances'], ['资产总计', 'assets'], ['负债合计', 'liabilities']

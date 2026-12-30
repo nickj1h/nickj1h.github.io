@@ -10,7 +10,8 @@ Object.assign(references, {
   mtBalance: ['贵州茅台 2024 年报 · 第 58–61 页，合并资产负债表', reportURL + '#page=58'],
   mtInc: ['贵州茅台 2024 年报 · 第 63–64 页，合并利润表', reportURL + '#page=63'],
   mtCash: ['贵州茅台 2024 年报 · 第 66–67 页，合并现金流量表', reportURL + '#page=66'],
-  mtPrev: ['贵州茅台 2023 年报 · 第 66 页，2022 年比较数据', 'https://static.cninfo.com.cn/finalpage/2024-04-03/1219506510.PDF#page=66'],
+  mtPrev: ['贵州茅台 2023 年报 · 第 9–10、59–67 页，量价及比较数据', 'https://static.cninfo.com.cn/finalpage/2024-04-03/1219506510.PDF#page=9'],
+  mtFirst: ['贵州茅台 2022 年报 · 第 8–9 页，酒类收入与销量', 'https://static.cninfo.com.cn/finalpage/2023-03-31/1216281757.PDF#page=8'],
   mtDiv: ['贵州茅台 2024 年报 · 第 2、34 页，利润分配预案', reportURL + '#page=2'],
   mtTarget: ['贵州茅台 2024 年报 · 第 21 页，经营目标', reportURL + '#page=21'],
   mtRelease: ['证券时报 · 4 月 2 日晚披露 2024 年报', 'https://www.stcn.com/article/detail/1640127.html'],
@@ -23,8 +24,9 @@ Object.assign(references, {
   ixEnd: ['每日经济新闻 · 4 月 18 日指数收盘', 'https://www.nbd.com.cn/articles/2025-04-18/3837389.html'],
   ddm: ['CFA Institute · 股息折现法及多阶段模型', 'https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/discounted-dividend-valuation'],
   growth: ['纽约大学 Damodaran · 股息折现与增长假设', 'https://pages.stern.nyu.edu/~adamodar/pdfiles/eqnotes/ddm.pdf'],
-  rsi: ['Fidelity · 相对强弱指标', 'https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/rsi'],
-  tech: ['Fidelity · 技术指标参考手册', 'https://www.fidelity.com/products/atp/pdf/ATPChartingIndicators.pdf'],
+  rsi: ['StockCharts · RSI 与 Wilder 平滑的计算', 'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/relative-strength-index-rsi'],
+  tech: ['StockCharts · 简单均线和指数均线', 'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'],
+  hv: ['OIC · 历史波动率、隐含波动率与希腊值', 'https://www.optionseducation.org/advancedconcepts/volatility-the-greeks'],
   ioSpec: ['中国期货业协会 · 沪深 300 股指期权合约手册', 'https://www.cfachina.org/servicesupport/sspz/jr/hs300gzqh/qq_5609/pzxx_5613/pzsc_5614/202012/P020201213519990840670.pdf#page=3'],
   io: ['中金所 · 2025-04-03 日表（XML）', ioURL + '03/index.xml'],
   io7: ['中金所 · 2025-04-07 日表（XML）', ioURL + '07/index.xml'],
@@ -32,7 +34,8 @@ Object.assign(references, {
   archive: ['中金所历史数据 · 选择 2025 年 4 月，月包内每日 CSV', 'http://www.cffex.com.cn/cn/lssjxz.html'],
   settle: ['中金所发〔2025〕18 号 · 4 月交割结算价', 'http://www.cffex.com.cn/cn/jystz/20250418/43361.html'],
   settleCopy: ['交割通知转载 · 2025 年 4 月 18 日', 'https://finance.sina.com.cn/money/future/roll/2025-04-18/doc-inetqqsq4755480.shtml'],
-  option: ['CME Group · 隐含波动率与偏斜', 'https://www.cmegroup.com/education/articles-and-reports/implied-volatility'],
+  option: ['OIC · 波动率偏斜与期限结构', 'https://www.optionseducation.org/news/volatility-skew-and-options-an-overview-1'],
+  iv: ['OIC · 期权报价与波动率', 'https://www.optionseducation.org/optionsoverview/options-pricing'],
   formula: ['哥伦比亚大学 · 期权定价与波动率曲面', 'https://www.columbia.edu/~mh2078/ContinuousFE/BlackScholesCtsTime.pdf#page=3'],
   vega: ['OIC · Vega 与波动率百分点', 'https://www.optionseducation.org/advancedconcepts/vega'],
   theta: ['OIC · 时间价值衰减', 'https://www.optionseducation.org/advancedconcepts/theta'],
@@ -43,9 +46,11 @@ Object.assign(references, {
 
 // 年报列，金额人民币元，EPS 为元/股，ROE 为百分数。
 const statements = [
-  { year: 2022, revenue: 124099843771.99, earnings: 62717467870.12, core: 62792896829.57,
+  { year: 2022, revenue: 124099843771.99, total: 127553959355.97, earnings: 62717467870.12, core: 62792896829.57,
+    wine: 123772332348.71, tons: 68176.32,
     cfo: 36698595830.03, capex: 5306546416.54, deposit: -8916033228.67, equity: 197480041239.46, eps: 49.93, roe: 30.26 },
   { year: 2023, revenue: 147693604994.14, total: 150560330316.45, earnings: 74734071550.75, core: 74752564425.52,
+    wine: 147218996281.04, tons: 73274.04,
     cfo: 66593247721.09, capex: 2619755888.79, deposit: -810223002.76, equity: 215668571607.43, eps: 59.49, roe: 34.19 },
   { year: 2024, revenue: 170899152276.34, total: 174144069958.25, earnings: 86228146421.62, core: 86240905977.42,
     wine: 170611838052.02, tons: 83332.76,
@@ -54,6 +59,8 @@ const statements = [
 
 // 合并资产负债表，年末余额，人民币元。
 const balance = [
+  { year: 2022, receivable: 20937144.00, bills: 105453212.00, stock: 38824374236.24,
+    advances: 15471920924.98, assets: 254500826096.02, liabilities: 49562744832.16 },
   { year: 2023, receivable: 60373410.41, bills: 13933440.00, stock: 46435185061.53,
     advances: 14125755802.29, assets: 272699660092.25, liabilities: 49043190797.43 },
   { year: 2024, receivable: 18974192.75, bills: 1984407967.50, stock: 54343285157.47,

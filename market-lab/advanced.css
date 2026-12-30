@@ -39,6 +39,8 @@
   box-shadow: 0 1px 4px #234b4116;
 }
 .routes-list { margin-block: 14px; }
+.download-list { display: flex; flex-wrap: wrap; gap: 10px; margin-block: 14px; }
+.download-list .outline { font-size: 13px; color: var(--green); background: var(--mist); }
 .routes-list button, .sources a {
   display: flex;
   align-items: center;
