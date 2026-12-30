@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0e1117">
+  <meta name="description" content="从角色移动到视锥投影、帧率无关的镜头和连续碰撞。24 个可以动手验证的游戏客户端数学实验，配有手算推导、代码纠错和自测。">
+  <title>Math Lab · 游戏客户端数学</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2365e8c2' d='M16 1 30 9 16 17 2 9Z'/%3E%3Cpath fill='%2335ba98' d='M2 12 15 20 15 31 2 23Z'/%3E%3Cpath fill='%239affdc' d='M30 12 17 20 17 31 30 23Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="js/core.js"></script>
+  <script defer src="js/art.js"></script>
+  <script defer src="js/paint.js"></script>
+  <script defer src="js/formula.js"></script>
+  <script defer src="lessons/vectors.js"></script>
+  <script defer src="lessons/space.js"></script>
+  <script defer src="lessons/motion.js"></script>
+  <script defer src="lessons/contact.js"></script>
+  <script defer src="lessons/systems.js"></script>
+  <script defer src="lessons/decisions.js"></script>
+  <script defer src="lessons/fit.js"></script>
+  <script defer src="lessons/frustum.js"></script>
+  <script defer src="js/lab.js"></script>
+  <script defer src="js/progress.js"></script>
+  <script defer src="js/reading.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lesson-title">跳到本课</a>
+  <header class="topbar">
+    <button class="icon-button mobile-menu" id="menu" data-icon="menu" aria-label="课程目录" aria-expanded="false" aria-controls="rail"></button>
+    <a class="brand" href="#1" aria-label="Math Lab 第一课">
+      <svg class="brandmark" viewBox="0 0 38 38" role="img" aria-label="像素立方体">
+        <path fill="#81f9cd" d="M19 1 35 10 19 19 3 10Z"/>
+        <path fill="#41c89f" d="M3 13 17.5 21.2V37L3 28.8Z"/>
+        <path fill="#92ffde" d="M35 13 20.5 21.2V37L35 28.8Z"/>
+        <path fill="#146854" d="M19 6 26 10 19 14 12 10Z"/>
+        <path fill="#0e1117" d="M3 20 10 24V29L3 25ZM35 16 28 20V25L35 21Z"/>
+      </svg>
+      <span>Math Lab</span>
+    </a>
+    <span class="brand-subtitle">游戏客户端数学</span>
+    <div class="grow"></div>
+    <button id="mobile-jump" class="mobile-jump">读讲义</button>
+    <button class="search-shortcut" id="search" data-icon="search" aria-label="搜索课程"><span>搜索课程</span><kbd>/</kbd></button>
+    <button class="top-action" id="formulas" data-icon="sigma" aria-label="公式速查"><span>公式速查</span></button>
+    <button class="top-action" id="guide" data-icon="book" aria-label="学习指南"><span>学习指南</span></button>
+  </header>
+  <button id="veil" aria-label="收起课程目录" hidden></button>
+  <aside class="rail" id="rail" aria-label="学习进度与课程">
+    <div class="progress-box">
+      <div class="progress-title"><strong>学习进度</strong><span id="score"></span></div>
+      <div class="progress-track" id="progress-track" role="progressbar" aria-label="学习进度" aria-valuemin="0" aria-valuemax="72"><div id="progress"></div></div>
+    </div>
+    <nav id="chapters" aria-label="课程目录"></nav>
+    <div class="save" id="save-state" data-icon="cloud"><span>进度已保存在本机</span></div>
+  </aside>
+  <main id="main">
+    <div class="course">
+      <div class="course-top">
+        <div class="overline"><span id="eyebrow"></span><i></i><span id="topic"></span></div>
+        <div class="pager">
+          <button class="prev" id="prev" data-icon="left" aria-label="上一课"><span>上一课</span></button>
+          <button class="next" id="next" data-icon="right"><span>下一课</span></button>
+        </div>
+      </div>
+      <h1 id="lesson-title" tabindex="-1"></h1>
+      <p class="intro" id="intro"></p>
+      <div class="workbench">
+        <div class="lab-col" id="lab-home">
+          <section class="panel lab" id="lab" aria-label="互动实验">
+            <div class="lab-bar">
+              <h2 data-icon="flask">互动实验</h2>
+              <div class="grow"></div>
+              <button id="lab-switch" aria-controls="stage live" data-icon="activity"><span>看计算</span></button>
+              <button id="play" class="play" data-icon="play">播放</button>
+              <div class="divider"></div>
+              <button id="reset" class="icon-button" data-icon="reset" title="重置实验" aria-label="重置实验"></button>
+              <button id="expand" class="icon-button" data-icon="expand" title="放大实验" aria-label="放大实验"></button>
+            </div>
+            <div id="lab-body">
+              <div class="stage" id="stage">
+                <canvas id="world" width="1440" height="896" aria-describedby="instruction verdict" aria-label="本课演示"></canvas>
+              </div>
+              <div class="lab-tip" data-icon="pointer"><span id="instruction"></span></div>
+              <div id="stats" class="stats"></div>
+              <div class="settings">
+                <div id="controls" class="controls"></div>
+                <div id="presets" class="presets"></div>
+              </div>
+              <div class="live" id="live">
+                <h3 data-icon="activity">实时计算</h3>
+                <div class="equation" id="calculation"></div>
+                <p id="verdict"></p>
+                <div id="performance-panel" hidden>
+                  <button class="solid" id="measure">测量本机查询耗时</button>
+                  <p id="timing" role="status"></p>
+                  <p class="small-copy">固定当前点集和精判函数。预热后交替测 7 轮，显示每次查询的中位耗时，不含建表、更新和绘图。</p>
+                </div>
+              </div>
+              <div id="lab-check" hidden></div>
+            </div>
+          </section>
+        </div>
+        <section class="panel reader" aria-label="课程内容">
+          <div class="tabs" id="tabs" role="tablist" aria-label="本课栏目">
+            <button role="tab" id="tab-read" data-tab="read" data-icon="book" aria-controls="article">讲义</button>
+            <button role="tab" id="tab-math" data-tab="math" data-icon="function" aria-controls="article">推导</button>
+            <button role="tab" id="tab-code" data-tab="code" data-icon="code" aria-controls="article">代码实验</button>
+            <button role="tab" id="tab-test" data-tab="test" data-icon="target" aria-controls="article">练习</button>
+          </div>
+          <article id="article" role="tabpanel" tabindex="0"></article>
+        </section>
+      </div>
+      <footer class="lesson-foot">
+        <span id="bridge"></span>
+        <button id="continue" data-icon="right"></button>
+      </footer>
+    </div>
+  </main>
+  <dialog class="overlay" id="overlay" aria-labelledby="modal-title">
+    <div class="dialog-heading"><h2 id="modal-title"></h2><button class="icon-button" id="close" data-icon="close" aria-label="关闭"></button></div>
+    <div id="modal-content"></div>
+  </dialog>
+  <dialog id="large" aria-label="放大实验"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <noscript>请启用 JavaScript 运行本地数学实验。</noscript>
+</body>
+</html>

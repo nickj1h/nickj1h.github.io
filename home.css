@@ -142,6 +142,10 @@ article {
   left: 9%;
   filter: drop-shadow(5px 7px 5px #061d3744);
 }
+.game-math {
+  background: #103340 url("game-math-lab/cover.webp") center / cover;
+  image-rendering: auto;
+}
 .coffee {
   background: #15765b url("market-lab/cafe.webp") center 60% / cover;
   image-rendering: auto;
