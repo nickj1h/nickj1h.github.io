@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8fa">
+  <meta name="description" content="从 TypeScript 进入 C++17。用 9 个游戏客户端案例逐步跟踪真实的 C++ 变量、检查代码修复，读懂编译诊断。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+  <title>从 TypeScript 到 C++ · Client Lab</title>
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="course.css">
+  <script defer src="programs.js"></script>
+  <script defer src="lessons.js"></script>
+  <script defer src="runtime.js"></script>
+  <script defer src="runner.js"></script>
+  <script defer src="rules.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="workshop.js"></script>
+  <script defer src="notebook.js"></script>
+  <script defer src="course.js"></script>
+  <script defer src="debugger.js"></script>
+</head>
+<body class="cpp">
+  <a href="#content" class="skip" id="skip">跳到课程正文</a>
+  <header class="topbar">
+    <div class="home">
+      <button id="menu" class="square" aria-label="课程目录" aria-expanded="false" aria-controls="side" data-icon="menu"></button>
+      <a href="../index.html" class="brand" aria-label="返回 Client Lab 工程主课"><img src="../mark.svg" width="35" height="35" alt="">Client Lab</a>
+    </div>
+    <span class="courseTitle">C++ 调试课</span>
+    <div class="grow"></div>
+    <a class="mainLink" href="../index.html" data-icon="back" aria-label="返回工程主课"><span>工程主课</span></a>
+    <button id="primer" data-icon="book" aria-label="入门手册"><span>入门手册</span></button>
+    <button id="archive" data-icon="journal" aria-label="C++ 学习档案"><span>学习档案</span></button>
+  </header>
+  <div class="curtain" hidden></div>
+  <aside id="side">
+    <div class="progress">
+      <div><strong>C++ 调试课</strong><span class="grow"></span><span id="count"></span></div>
+      <div id="meter"></div>
+    </div>
+    <nav id="topics" aria-label="C++ 课程目录"></nav>
+    <button id="guide" data-icon="help">调试器用法<span class="grow"></span><span data-icon="forward"></span></button>
+  </aside>
+  <main id="content" tabindex="-1">
+    <div id="mainInner">
+      <div class="head">
+        <div>
+          <div id="trail"></div>
+          <h1 id="title"></h1>
+        </div>
+        <div class="navButtons">
+          <button class="border square" id="prev" data-icon="back" aria-label="上一课" title="上一课"></button>
+          <button class="border" id="next"><span>下一课</span><span data-icon="forward"></span></button>
+        </div>
+      </div>
+      <p id="intro"></p>
+      <nav id="tabs" aria-label="本课内容">
+        <a data-key="learn" data-icon="book">原理与预测</a>
+        <a data-key="debug" data-icon="terminal">单步调试</a>
+        <a data-key="verify" data-icon="inspect">测试与评审</a>
+        <a data-key="apply" data-icon="launch">工程实战</a>
+        <div class="grow"></div>
+        <span id="taskStatus"></span>
+      </nav>
+      <div id="engineWarning" class="notice warn" role="status" hidden></div>
+      <section id="screen"></section>
+      <footer><span id="saved" data-icon="save">C++ 进度独立保存在本机浏览器</span><a href="https://github.com/nickj1h/nickj1h.github.io/tree/main/client-lab/cpp" rel="noopener" target="_blank" data-icon="code">课程源码</a></footer>
+    </div>
+  </main>
+  <dialog id="popup" aria-labelledby="dialogTitle">
+    <header><h2 id="dialogTitle"></h2><button id="close" data-icon="x" class="square" aria-label="关闭"></button></header>
+    <div id="details"></div>
+  </dialog>
+  <div id="announce" role="status" hidden></div>
+  <noscript>请启用 JavaScript 阅读课程。本地逐步运行需支持 WebAssembly。</noscript>
+</body>
+</html>

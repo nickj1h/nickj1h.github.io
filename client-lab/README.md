@@ -13,6 +13,12 @@
 3. 完成[代码练习](https://nickj1h.github.io/client-lab/#frame/code)和 [AI 评审](https://nickj1h.github.io/client-lab/#frame/review)，为反例写出期望结果。
 4. 在[工程迁移](https://nickj1h.github.io/client-lab/#frame/field)下载 Cocos 采样组件。在个人练习场景跑两遍相同路线，导出一份统计和复盘。
 
+## 从 TypeScript 进入 C++17
+
+[9 节 C++ 调试课](https://nickj1h.github.io/client-lab/cpp/) · [案例和构建说明](cpp/README.md)
+
+在第 5 到 6 周穿插练习，也可以提前从[角色没扣血](https://nickj1h.github.io/client-lab/cpp/#ref/debug)开始。比较两种实现，观察同一输入下对象身份和数值的变化。在测试与评审页设计一组能区分它们的输入，再下载 C++17 源码到独立练习工程。两门课的学习记录分别保存在浏览器中。
+
 ## 六阶段路线
 
 每阶段建议两周。每周做两次短实验，再把其中一条规则写进自己的小工程。根据实际基础调整周期。

@@ -521,6 +521,22 @@ function showField() {
   const content = guides[lab.id];
   const stats = lab.run(record.validLab || record.p);
   let workshop = '';
+  const debugging = {
+    async: ['capture','回调到达前格子已经换绑，哪些变量应当保留旧值？'],
+    pool: ['scope','取消和提前返回时，谁负责归还占用的名额？'],
+    handle: ['ref','两个名字都显示 80 点生命，它们是同一个角色吗？'],
+    cache: ['vector','已经预留了一段容量，为什么数组里还没有敌人？'],
+    command: ['virtual','抵挡伤害的规则传给函数后，为什么忽略了护甲？'],
+    aim: ['ptr','目标为空、目标倒地，治疗技能应当怎样处理？'],
+    stream: ['move','资源交接完成后，怎样检查原对象确实转移了？'],
+    tests: ['ratio','满血和空血都正确，什么输入能暴露舍入误差？'],
+    jobs: ['wave','同一帧内新增的成员，是否可以参加当前结算？']
+  };
+  const lesson = debugging[lab.id];
+  if (lesson) {
+    const link = '<a class="textButton" href="cpp/index.html#' + lesson[0] + '">进入配套 C++ 实验 ' + icon('forward',15) + '</a>';
+    workshop = noteCard('配套实操 · C++17 单步调试', '<p>' + lesson[1] + '</p>' + link, 'code');
+  }
   if (lab.id === 'frame') workshop = noteCard('实操 · 采集自己的 A/B 帧数据', '<p>下载组件，在个人 Cocos 工程中跑相同路线。对比两组间隔，找出最值得追查的慢帧。也可以先用内置样本验证两组平均 60 FPS 的差异。</p><button class="primary" id="trace">采集与对比数据</button>', 'chart');
   if (lab.id === 'replay') workshop = noteCard('实操 · 修复两端的第一处分歧', '<p>下载 TypeScript 参考端与故意留有两处错误的 C++17 程序。逐次修复后，把两端输出粘贴进比较器。</p><button class="primary" id="both">开始双端回放练习</button>', 'code');
   let next = '<button class="primary" id="toArchive">整理学习档案</button>';

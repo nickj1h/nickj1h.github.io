@@ -569,3 +569,23 @@ blockquote { margin: 15px 0; padding: 4px 0 4px 15px; border-left: 3px solid #ef
   #knowledge h2 { font-size: 17px }
   .tableHead > span { font-size: 12px }
 }
+
+/* 工程主课与 C++ 调试课共享导航。 */
+.courseSwitch {
+  font-size: 14px; font-weight: 650; color: var(--active); background: var(--light);
+  border-radius: 8px; padding: 5px 11px; min-height: 35px; white-space: nowrap;
+}
+.courseSwitch:hover { background: #ffe3d2 }
+@media (max-width: 740px) {
+  .topbar:has(.courseSwitch) { gap: 13px }
+  .courseSwitch { font-size: 13px; padding: 5px 8px }
+  .courseSwitch svg { display: none }
+}
+@media (max-width: 440px) {
+  .topbar:has(.courseSwitch) { gap: 8px; padding-right: 10px }
+  .topbar:has(.courseSwitch) .github { display: none }
+}
+@media (max-width: 365px) {
+  .topbar:has(.courseSwitch) { gap: 4px; padding-right: 6px }
+  .courseSwitch { font-size: 12px; padding-inline: 4px }
+}

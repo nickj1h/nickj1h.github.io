@@ -188,6 +188,11 @@ function showRoadmap() {
     <div class="principle"><b>AI 时代，最值得优先练习的能力</b><p>把玩家的感受转成可测的问题，再用证据决定要改什么。比如“输入迟钝”可能来自按键采集、状态机、网络等待或渲染排队。先记录同一次按下经过这些阶段的时刻，再决定优化哪一段。</p>
     <p>先自己写一条应当成立的规则和一组小样本。请 AI 提出两种解释，逐条标出各自前提。由你设计一个能区分两者的实验，再核对改动的正确性、时间和内存成本。每个阶段至少保留一个被推翻的猜想。</p>${refs(['dora','ai'])}</div>
     <div class="tools"><button class="border" id="practice">${icon('code',16)}下载 TS 和 C++ 回放练习</button><a class="textButton" href="#frame">从第一课开始 ${icon('forward',15)}</a></div>
+    <section class="phase">
+      <h3>${icon('code',19)}第 5 到 6 周可穿插的 C++ 调试课</h3>
+      <p>从你熟悉的 TypeScript 写法出发，先预测变量，再逐步观察真实 C++ 程序。用两份实现检验同一条规则，把发现的反例写进自己的测试。9 节课的进度独立保存。</p>
+      <div class="links"><a href="cpp/index.html">01 数值与整除</a><a href="cpp/index.html#ref/debug">02 追踪扣血</a><a href="cpp/index.html#scope">05 资源归还</a><a href="cpp/index.html#wave">09 战斗结算</a></div>
+    </section>
     ${path}<h3>怎么判断自己还差哪一步？</h3>
     <p>第一层，给定输入能算出下一个状态。第二层，能在工程里稳定复现和修复。第三层，能在目标设备上说明成本与边界。第四层，能让另一位开发者复跑并独立审查结论。</p>
     <p>第 1 至 6 周可以使用独立小工程。尚未学过 C++ 时，先完成值语义、指针、容器与 RAII 练习，再接多线程。课程进度不代表已完成大型商业项目训练。</p>
