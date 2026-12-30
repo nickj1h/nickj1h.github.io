@@ -1,0 +1,191 @@
+/* 页面布局与战斗输入 */
+.topbar { padding: 0 max(var(--pad),calc((100vw - 1190px)/2)); font-weight: 550 }
+.home { padding-left: 0; width: auto; padding-right: 24px }
+.topbar > a:hover { color: var(--active) }
+.sprite { position: absolute }
+#training { max-width: calc(1190px + var(--pad)*2); margin: auto; padding: 28px var(--pad) 14px; outline: none }
+.hero .miniLabel { margin-bottom: 7px }
+.hero p { color: var(--muted); margin-top: 7px; line-height: 1.85 }
+#presets { display: flex; gap: 8px; margin: 18px 0 }
+#presets button {
+  border-radius: 8px; padding: 6px 16px; font-weight: 600; font-size: 14px;
+  background: #fff; border: 1px solid var(--line); min-height: 38px; color: #496178
+}
+#presets span { font: 600 13px var(--mono); opacity: .8 }
+#presets button[aria-pressed=true] { background: var(--light); color: var(--active); border-color: #f4b292 }
+#presets button:hover { border-color: #e99277 }
+#experiment { grid-template-columns: minmax(0,1.9fr) minmax(328px,1fr) }
+#experiment .prose { padding: 17px 21px }
+#experiment h2 { font-size: 17px }
+#experiment .prose p { margin-top: 7px; font-size: 14px; line-height: 1.8 }
+#experiment .prose p.small { font-size: 13px }
+#experiment .prose .tools { margin-top: 12px }
+#experiment .prose .primary { min-height: 39px }
+.inputPanel label, .actors, .damage { font-size: 14px; font-weight: 600 }
+.inputPanel label { display: block; margin-top: 14px }
+.inputPanel select {
+  width: 100%; font-size: 14px; height: 39px; min-width: 0; max-width: 100%; margin-top: 5px; color: #385065;
+}
+.actors, .damage { display: flex; align-items: center; justify-content: space-between; margin-top: 11px; gap: 6px }
+.actors select { width: 90px; height: 35px; font: 600 15px var(--mono) }
+.actors > * { margin: 0 }
+.damage small { font-weight: 400 }
+#inputs { display: flex; gap: 6px; margin-top: 8px }
+#inputs button { background: #edf3f8; color: #264966; flex: 1; height: 36px; border-radius: 7px; font: 600 16px var(--mono) }
+#inputs :is(#more,#less) { max-width: 38px; border: 1px solid #d9e2eb; color: #44627c; background: white; font: 500 19px var(--mono) }
+#inputs button:not(:disabled):hover { background: var(--light); color: var(--active) }
+#copyLink { font-size: 13px; margin-top: 3px; color: #195b85 }
+.acceptance .border { margin: 14px 0 4px }
+#results > div { display: flex; align-items: center; justify-content: space-between; gap: 7px; border-bottom: 1px solid var(--line); min-height: 39px; font-size: 13px }
+#results b { margin-left: auto; font: 600 13px var(--mono) }
+#results .textButton { color: var(--active); font-size: 13px }
+.ok { color: var(--green) }
+
+/* 同一战位固定在同一列。 */
+.column, .panel, .work > *, .board { min-width: 0 }
+.board {
+  scroll-margin-top: calc(var(--bar) + 12px); overflow: hidden; background: #10273b;
+  color: #f1f7fc; border-radius: 15px; box-shadow: 0 4px 10px #0e223610;
+}
+.boardTitle, .transport, .frames { display: flex; align-items: center; gap: 9px }
+.boardTitle { min-height: 45px; padding: 0 21px; background: #183448; font-size: 14px }
+.signal { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #60e3bf; box-shadow: 0 0 0 4px #60e3bf24 }
+#position { color: #c1d4e1; font-size: 13px; font-variant-numeric: tabular-nums }
+.airspace {
+  display: grid; grid-template-columns: minmax(0,1fr);
+  background: radial-gradient(ellipse at 40% 0%, #3879a436, transparent 70%), #0d2235;
+}
+.camp {
+  padding: 12px 21px; --unit: #61c9ff; --bar-hp: #67d7c5; position: relative;
+  background-image: linear-gradient(90deg,#629bc30e 1px,transparent 1px),linear-gradient(#629bc30e 1px,transparent 1px);
+  background-size: 28px 28px; background-position: center;
+}
+.camp.native { --unit: #ff9a66; border-top: 1px solid #39536b }
+#experiment .camp h2 { margin: 0; color: #e0edf7; font-size: 14px; font-weight: 500; gap: 7px }
+.camp h2 span { color: var(--unit); font: 700 14px var(--mono) }
+.camp h2 b { margin-left: auto; font-weight: 500; color: #d4e3ee; font-variant-numeric: tabular-nums }
+.ships { display: grid; justify-content: center; grid-template-columns: repeat(var(--n),minmax(0,145px)); gap: 8px; margin-block: 3px }
+.ship {
+  flex-direction: column; gap: 3px; color: var(--unit); border-radius: 10px; padding-block: 4px;
+  position: relative; min-width: 0; border: 1px solid transparent
+}
+.ship:hover { border-color: #5a8199; background: #75c1ee10 }
+.ship:focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.ship svg { width: min(81%,86px); height: 60px; filter: drop-shadow(0 4px 6px #010e2055); color: var(--unit) }
+.serial { color: white; font: 700 14px var(--mono); letter-spacing: .02em }
+.value { font: 12px var(--mono); color: #b8cede }
+.hp { display: flex; width: min(76%,68px); gap: 3px; height: 5px; margin: 1px 0 2px }
+.hp i { display: block; height: 100%; flex: 1; border-radius: 1px; background: #445e72 }
+.hp i.on { background: var(--bar-hp) }
+.ship.hit { border-color: #ff996caa; background: radial-gradient(ellipse at 50% 48%, #ff79444a 0%,#eb552619 70%); --bar-hp: #ffac67 }
+.ship.born { border-color: #6cf1c69c; background: radial-gradient(ellipse at 50% 48%, #1cb38459,#15787819 75%) }
+.ship.gone svg { opacity: .25; filter: grayscale(1) }
+.ship.hit .value { color: #ffc397 }
+.ship.born .value { color: #82e7ce }
+.camp p { min-height: 21px; text-align: center; font-size: 14px; color: #d4e3ee }
+.camp:has(.hit) p { color: #ffbb91 }
+.camp:has(.born) p { color: #88ebce }
+.boardFoot { padding: 10px 20px 15px; background: #183448 }
+.frames button { border-radius: 6px; min-width: 0; background: #203f58; color: #c6d9ec; font: 13px var(--mono); flex: 1; min-height: 31px }
+.frames button[aria-pressed=true] { background: #365a75; color: white }
+.frames b { font-weight: 400; color: #ffbf99 }
+#timeline { margin-block: 5px 7px; background-image: linear-gradient(to right, #ff9466 0 var(--fill), #466178 var(--fill) 100%) }
+#timeline::-webkit-slider-thumb { background: #ff956a; box-shadow: none; border: 2px solid #ffdcc9 }
+.transport button { font-size: 14px; padding: 0 13px; min-height: 35px; border-radius: 7px; font-weight: 550 }
+.transport button:not(.primary) { border: 1px solid #44627d; color: #edf6ff }
+.transport button:not(:disabled):not(.primary):hover { background: #30506a }
+.transport #start { padding-inline: 9px }
+#start svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round }
+#play { margin-left: auto; min-width: 78px }
+
+/* 回放记录和练习 */
+#tabs { padding-top: 9px; margin-top: 19px; margin-bottom: 17px; gap: 32px }
+#tabs button { min-height: 46px; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap }
+#tabs button[aria-pressed=true] { color: var(--active); border-bottom-color: var(--accent) }
+#lesson details { margin-top: 14px }
+#lesson details summary { color: #185777; font-weight: 600 }
+.scrollTable :is(td,th) { white-space: nowrap; padding: 8px 10px }
+tr[data-at] { cursor: pointer }
+tr[data-at]:hover { background: #eef5fa }
+tr[data-at].selected { background: var(--light); color: var(--active) }
+tr[data-at] button { color: #185777; font-weight: 600; min-height: 28px }
+.different { color: var(--active); font-weight: 600 }
+#paste { font: 13px/1.6 var(--mono) }
+footer a { color: #345976 }
+footer a:hover { text-decoration: underline }
+@media (min-width: 861px) and (max-height: 810px) {
+  #training { padding-top: 16px }
+  #presets { margin: 11px 0 13px }
+  .camp { padding-block: 7px }
+  .ships { margin-block: 1px }
+  .ship svg { height: 47px }
+  .ship { padding-block: 2px; gap: 2px }
+  .boardTitle { min-height: 40px }
+  .hero p { margin-top: 4px }
+}
+@media (max-width: 1090px) {
+  #experiment { grid-template-columns: minmax(0,1.8fr) minmax(306px,1fr) }
+  .ships { gap: 5px }
+  .camp { padding-inline: 13px }
+  #experiment .prose { padding: 16px }
+  .topbar { gap: 16px }
+}
+@media (max-width: 860px) {
+  #experiment { grid-template-columns: minmax(0,1fr) }
+  #training { max-width: 760px; padding-top: 20px }
+  .player,.config { display: contents }
+  .board { order: -2 }
+  .spot { order: -1 }
+  .home { padding-right: 0 }
+  .inputPanel select { font-size: 15px }
+  .topbar > a span { display: none }
+  .topbar { padding-inline: 17px }
+  .camp { padding-block: 9px }
+  .ship svg { height: 51px }
+  #tabs { justify-content: start; gap: 28px; padding-top: 0 }
+}
+@media (max-width: 640px) {
+  .topbar { gap: 13px; padding-inline: 14px; font-size: 13px }
+  #training { padding-top: 17px }
+  .hero h1 { font-size: clamp(20px,5.6vw,25px) }
+  .hero p { font-size: 14px; line-height: 1.75 }
+  #presets { margin: 13px 0; gap: 6px }
+  #presets button { padding-inline: 4px; flex: 1; font-size: 13px; gap: 5px }
+  .camp { padding: 8px 12px }
+  .camp p, #experiment .camp h2 { font-size: 13px }
+  .ships { gap: 3px }
+  .ship { gap: 2px; padding-block: 3px }
+  .ship svg { height: 44px; width: min(90%,65px) }
+  .serial { font-size: 13px }
+  .value { font-size: 11px }
+  .hp { gap: 2px; width: min(90%,56px) }
+  .boardTitle { padding-inline: 14px; min-height: 40px; font-size: 13px }
+  .boardFoot { padding: 9px 12px 12px }
+  .transport, .frames { gap: 6px }
+  .transport button { padding: 0 10px; font-size: 13px }
+  .frames button { font-size: 12px; gap: 3px }
+  #play { min-width: 56px }
+  #tabs { justify-content: space-between; gap: 8px }
+  #tabs button { font-size: 14px }
+  #experiment .prose .tools { gap: 8px }
+  #experiment .prose .tools button { padding-inline: 9px; font-size: 13px }
+  #experiment .prose .tools .textButton { padding-inline: 0 }
+  .scrollTable :is(td,th) { padding-inline: 7px }
+  footer { font-size: 12px }
+}
+@media (max-width: 390px) {
+  .camp { padding-inline: 9px }
+  .transport button { padding: 0 7px }
+  #presets button span { display: none }
+  #experiment .prose { padding: 13px }
+  .topbar { gap: 9px; padding-inline: 10px; font-size: 12px }
+  .frames button { font-size: 11px }
+  #experiment .prose .tools button { padding-inline: 7px }
+  .boardFoot { padding-inline: 9px }
+}
+@media (max-width: 350px) {
+  .transport, .frames { gap: 4px }
+  #experiment .prose .tools button { font-size: 12px; padding-inline: 6px }
+  .camp p { font-size: 12px }
+  #position { font-size: 12px }
+}

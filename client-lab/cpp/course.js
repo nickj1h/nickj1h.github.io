@@ -239,6 +239,16 @@ function references() {
   return '<div class="refs">' + items.join('') + '</div>';
 }
 
+function arenaCard() {
+  if (unit.id!=='wave') return '';
+  const scene = entry.inputs[0]+'-'+entry.inputs[1]+'-'+entry.version+'-2';
+  return `<section class="panel prose">
+    <h2>${icon('launch')}综合实战 · 双端战斗回放</h2>
+    <p>带着这次输入和当前策略，逐个追踪单位编号。尝试只看总生命，然后按每次受击和替补事件对照两端。</p>
+    <a class="primary" href="../arena/index.html#${scene}">带入当前方案 ${icon('forward',16)}</a>
+  </section>`;
+}
+
 function showLesson() {
   const terms = textData.terms.map(([term,definition])=>`<div><dt>${escapeText(term)}</dt><dd>${escapeText(definition)}</dd></div>`).join('');
   const walked = textData.walk.map(step=>'<li>'+escapeText(step)+'</li>').join('');
@@ -265,6 +275,7 @@ function showLesson() {
         <p class="small">${unit.options.length} 种实现 · ${unit.tests.length} 个测试 · 1 条编译诊断</p>
         <button id="how" class="textButton">第一次用调试器 ${icon('forward',15)}</button>
       </section>
+      ${arenaCard()}
     </div>
   </div>`;
   $('how').onclick = showHelp;
@@ -413,6 +424,7 @@ function showPractice() {
         <h3>交付证据</h3><p>${escapeText(textData.evidence)}</p>
         <a href="../index.html#${related[0]}" class="textButton wrapLink">${related[1]} ${icon('arrow',15)}</a>
       </section>
+      ${arenaCard()}
       ${workshopCard()}
       <section class="panel prose">
         <h2>${icon('download')}带走可以运行的 C++17</h2>

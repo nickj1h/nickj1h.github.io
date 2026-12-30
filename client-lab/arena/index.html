@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <meta name="description" content="用相同输入比较 TypeScript 与 C++17 的游戏战斗回放。逐步观察角色 ID、替补和血量，找到第一次不一致，动手改代码后复核。">
+  <title>谁多挨了一次攻击？ · Client Lab</title>
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="arena.css">
+  <script src="bundle.js" defer></script>
+  <script src="core.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#training">跳到回放</a>
+  <header class="topbar">
+    <div class="home"><a href="../index.html" class="brand"><img width="35" height="35" src="../mark.svg" alt="">Client Lab</a></div>
+    <span class="courseTitle">战斗回放实战</span><span class="grow"></span>
+    <a href="../cpp/index.html#wave/apply">C++ 09<span> · 帧内结算</span></a>
+    <a href="../index.html#replay/field">工程 15<span> · 确定性回放</span></a>
+  </header>
+  <svg class="sprite" width="0" height="0" aria-hidden="true">
+    <defs>
+      <symbol id="drone" viewBox="0 0 108 76">
+        <path fill="#030f20" opacity=".45" d="M6 67 24 38 40 30 54 9 68 30 84 38 102 67 65 61 54 72 43 61Z"/>
+        <path fill="#446179" stroke="#8ca3b4" d="M6 60 20 33 38 22 34 46ZM102 60 88 33 70 22 74 46Z"/>
+        <path fill="#d7e5f1" d="M4 61 21 38 44 27 35 52ZM104 61 87 38 64 27 73 52Z"/>
+        <path fill="currentColor" d="M10 58 24 41 34 37 28 52ZM98 58 84 41 74 37 80 52Z"/>
+        <path fill="#14405e" stroke="#93aabb" stroke-width="2" d="M27 53 35 20 45 25 44 62 31 62ZM81 53 73 20 63 25 64 62 77 62Z"/>
+        <path fill="currentColor" d="M34 58h8l-4 15Zm32 0h8l-4 15Z"/>
+        <path fill="#f8fcff" d="M54 3 70 35 64 54 54 64 44 54 38 35Z"/>
+        <path fill="#89a4ba" d="M54 64V3l16 32-6 19Z"/>
+        <path fill="currentColor" d="M39 36 54 4 69 36 65 41 54 28 43 41Z"/>
+        <path fill="#0b283e" stroke="#bcd7ed" d="M54 23 62 38 59 46 49 46 46 38Z"/>
+        <path fill="#7fdfff" d="M53 27 50 38 47 39Z"/>
+        <path fill="currentColor" d="M44 51h20L54 62Z"/>
+        <path fill="#f6fcff" d="M35 59h6l-3 9Zm32 0h6l-3 9Z"/>
+      </symbol>
+    </defs>
+  </svg>
+  <main id="training" tabindex="-1">
+    <div class="hero"><div class="miniLabel">综合实战　/　双端回放</div>
+      <h1>同一场战斗，谁多挨了一次攻击？</h1>
+      <p>两端收到相同的输入。每帧只攻击帧初名单，按单位编号从小到大结算。阵亡后补位的新机有 4 点生命，下一帧才参战。</p>
+    </div>
+    <nav id="presets" aria-label="回放场景"></nav>
+    <section id="warning" class="notice warn" role="status" hidden></section>
+    <div class="work" id="experiment">
+      <div class="column player">
+        <section class="board" aria-label="双端战斗回放">
+          <div class="boardTitle"><span class="signal"></span><b id="tick"></b><span class="grow"></span><span id="position"></span></div>
+          <div class="airspace">
+            <div class="camp"><h2><span>TS</span> 参考端 <b id="leftSum"></b></h2><div class="ships" id="left"></div><p id="leftWord"></p></div>
+            <div class="camp native"><h2><span>C++</span> 客户端 <b id="rightSum"></b></h2><div class="ships" id="right"></div><p id="rightWord"></p></div>
+          </div>
+          <div class="boardFoot">
+            <div class="frames" id="frames" aria-label="跳到指定帧"></div>
+            <input type="range" min="0" id="timeline" value="0" aria-label="回放步骤">
+            <div class="transport">
+              <button id="start" aria-label="回到开头" title="回到开头"><svg viewBox="0 0 24 24"><path d="M4 6v6h6M4 12a8 8 0 1 1 3 6"/></svg></button>
+              <button id="back">上一步</button><button id="step">下一步</button><button id="end">帧末</button>
+              <button id="play" class="primary">播放</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel prose spot" aria-live="polite">
+          <h2>找出第一次不一致</h2>
+          <p id="prompt"></p>
+          <div class="tools"><button id="guess" class="primary">标记当前步骤</button><button id="clean" class="border">全程一致</button><button id="reveal" class="textButton">直接定位</button></div>
+          <div id="verdict"></div>
+        </section>
+      </div>
+      <div class="column config">
+        <section class="panel prose inputPanel">
+          <div class="panelHeader"><h2>战斗输入</h2><button class="textButton" id="reset">恢复默认</button></div>
+          <div class="actors"><label for="count">初始战位数</label><select id="count">
+            <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option>
+          </select></div>
+          <div class="damage">各帧伤害 <small>点击数字切换 1、2、3</small></div>
+          <div id="inputs"></div>
+          <label for="strategy">C++ 结算策略</label>
+          <select id="strategy"></select>
+          <label for="criterion">怎样才算两端一致？</label>
+          <select id="criterion"><option value="0">每帧人数与总血量相同</option><option value="1">帧末每个战位的 ID 和生命相同</option><option value="2" selected>完整的事件序列相同</option></select>
+          <p class="small">改变任一条件会从头执行。点击机体可查看对应战位的完整经历。</p>
+          <button class="textButton" id="copyLink">复制当前实验链接 ↗</button>
+        </section>
+        <section class="panel prose acceptance">
+          <h2>换一批输入，还成立吗？</h2>
+          <p>用 1 到 6 个战位，遍历所有 1 到 3 帧的伤害组合，检查同一策略在三种标准下的通过数。</p>
+          <button id="test" class="border">检验 234 场战斗</button>
+          <div id="results" role="status"></div>
+        </section>
+      </div>
+    </div>
+    <nav id="tabs" aria-label="实战内容">
+      <button data-tab="lesson" aria-pressed="true">读懂规则</button>
+      <button data-tab="events" aria-pressed="false">逐步记录</button>
+      <button data-tab="patch" aria-pressed="false">本地修复</button>
+    </nav>
+    <div id="lesson" class="work">
+      <article class="panel prose article">
+        <div class="miniLabel">01　/　事件的身份</div><h2>战位 1 还在，原来的单位还在吗？</h2>
+        <p>想象 Cocos 里一个反复复用的展示节点。上一架飞机被击毁，节点立刻换图并填满血条。从屏幕上的位置看不到对象交接。若迟到的伤害事件只记住节点或数组下标，就可能命中新来的单位。</p>
+        <dl class="glossary">
+          <div><dt>战位 lane</dt><dd>显示的位置。从左到右固定编号。某个战位在一局中可以服务多架机体。</dd></div>
+          <div><dt>单位 ID</dt><dd>一架机体从出生到销毁的身份，本局内不复用。替补继承战位并取得新的 ID。对照同一帧时，先确认两边指的是同一架机体。</dd></div>
+          <div><dt>逻辑帧</dt><dd>一次完整的规则更新。这里一个输入对应一次范围伤害。播放速度只影响你查看记录的节奏，不会增加逻辑帧。</dd></div>
+        </dl>
+        <h3>手推一帧，确定 9 点生命是怎么来的</h3>
+        <ol class="procedure">
+          <li>三个战位的生命依次是 1、2、3。第一帧伤害为 2，帧初名单只有 #1、#2、#3。</li>
+          <li>#1 和 #2 先后归零，生成 #4 与 #5。两名替补各有 4 点生命。#3 扣完只剩 1 点。</li>
+          <li>依照规则，这一帧的答案是 4 + 4 + 1 = 9。若循环每次都读当前数组长度，#4 和 #5 也会各挨一次，结果变为 2 + 2 + 1 = 5。</li>
+        </ol>
+        <h3>为什么要把读名单和写名单分开？</h3>
+        <p>TypeScript 参考端只读帧初数组，把幸存者和替补写到新的列表，再按 ID 排序。C++ 的一种实现会记住帧初人数，在末尾追加替补，最后稳定地清除阵亡者。两者都把“谁有资格行动”和“下一帧谁还在场”分开了。</p>
+        <pre class="math">帧初    [#1, #2, #3]
+结算中  [×1, ×2, #3, #4, #5]
+帧末    [#3, #4, #5]
+按战位显示  [#4, #5, #3]</pre>
+        <p>只固定人数还不够。如果中间立即删除 #1，#2 会移到下标 0。循环再递增到 1，就会直接访问 #3。这个推理依赖“结算期间只能向末尾追加”的前提。</p>
+      </article>
+      <div class="column">
+        <article class="panel prose">
+          <div class="miniLabel">02　/　验收边界</div><h2>什么时候顺序也算结果？</h2>
+          <p>选择“结局相同”，攻击 3 架机体各 1 次。倒序和正序的最终生命可以完全相同。假如音效只关心一帧内击毁了多少架，顺序可能不影响它。但若每次受击都会抽取一次随机掉落，调换顺序就可能改变奖励归属。</p>
+          <p>这项练习明确要求 ID 升序。先用“每个战位”验收，再改成“完整事件”。若结果变了，写清楚新增标准保护了哪个使用这些记录的系统。</p>
+        </article>
+        <article class="panel prose">
+          <div class="miniLabel">03　/　把结论带回项目</div><h2>试着评审这条 AI 建议</h2>
+          <p>“数组遍历时把循环倒过来，既能删除又能避免漏人，直接合并。”</p>
+          <details><summary>怎么构造能检验它的反例？</summary>
+            <p>选 D 策略，设三个战位、第一帧伤害为 2。#1 和 #2 都会阵亡，但逆序会让 #2 先取得新 ID。此时总生命仍相同，两个战位上的替补编号却互换。若协议按 ID 发送下一条指令，就会命中不同的对象。</p>
+            <p>本例的 D 会统一在帧末删除。它隔离了逆序本身的影响。对实际立即删除的补丁，还要另外验证下标、引用和事件触发时机。</p>
+          </details>
+        </article>
+      </div>
+    </div>
+    <section class="panel prose" id="events" hidden>
+      <div class="panelHeader"><h2>对齐每一帧的事件</h2><button class="textButton" id="export">导出对照表</button></div>
+      <p>逐帧按发生顺序配对。若一边提前执行完，余下的事件会留下空位。帧末单独对齐，再进入下一帧。点击任意行回看当时的状态。</p>
+      <div class="scrollTable"><table><thead><tr><th>帧 / 步</th><th>TypeScript 参考端</th><th>C++ 客户端</th><th>事件</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <div id="patch" class="work" hidden>
+      <section class="panel prose">
+        <h2>让自己的 C++ 程序重现这局</h2>
+        <p>下载的两个程序已填入上面的输入。C++ 也带上当前策略。在独立目录编译后，先复现差异，再只改 step 中循环上界和移除时机。保留 emit 输出，用相同的输入重跑。</p>
+        <div class="tools"><button id="cpp" class="primary">下载 battle.cpp</button><button id="ts" class="border">下载 reference.ts</button></div>
+        <h3>Windows · MSVC 开发者命令行</h3>
+        <pre class="math">cl /std:c++17 /EHsc /utf-8 /Zi /Od battle.cpp
+.\battle.exe</pre>
+        <h3>GCC 或 Clang</h3>
+        <pre class="math">c++ -std=c++17 -O0 -g battle.cpp -o battle
+./battle</pre>
+        <h3>已有 TypeScript 编译器与 Node.js 时</h3>
+        <pre class="math">tsc reference.ts --strict --target ES2020
+node reference.js</pre>
+        <p class="small">记录依次是帧号、事件类型、单位 ID、战位、变化前、变化后、来源。0 和 3 分别表示帧初、帧末，此时变化前后两列存人数和总生命。1 表示受击，来源为伤害量。2 表示替补登场，来源为上一名单位的 ID。</p>
+      </section>
+      <section class="panel prose">
+        <h2>复核第一处偏差</h2><p>粘贴包含列名的完整 CSV。工具按完整事件顺序比较当前输入，不会运行你粘贴的代码。改动战斗输入后需重新生成输出。</p>
+        <label class="notesLabel" for="paste">本地运行结果</label>
+        <textarea id="paste" rows="8" spellcheck="false" maxlength="14000" placeholder="frame,kind,id,lane,before,after,source"></textarea>
+        <div class="tools"><button id="inspect" class="primary">逐行比对</button><button id="seed" class="textButton">载入当前 C++ 记录</button></div>
+        <div id="checked" role="status"></div>
+        <h3>作品集可以留下什么？</h3>
+        <p>保存一组能复现错误的输入、第一次不同的事件、补丁和修复后的 CSV。解释为什么只有总量的测试会漏掉它，再设计一个能区分两份实现的新用例。</p>
+        <button class="border" id="report">导出复盘提纲</button>
+      </section>
+    </div>
+    <footer><span>浏览器本地执行 · 仅模拟教学规则</span><a href="https://github.com/nickj1h/nickj1h.github.io/tree/main/client-lab/arena" target="_blank" rel="noopener">实战源码 ↗</a></footer>
+  </main>
+  <dialog id="popup" aria-labelledby="dialogTitle"><header><h2 id="dialogTitle"></h2><button id="close" class="square" aria-label="关闭">✕</button></header><div id="details"></div></dialog>
+  <div id="announce" role="status" hidden></div>
+  <noscript>需要启用 JavaScript 才能运行双端回放。</noscript>
+</body>
+</html>

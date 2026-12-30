@@ -539,6 +539,9 @@ function showField() {
   }
   if (lab.id === 'frame') workshop = noteCard('实操 · 采集自己的 A/B 帧数据', '<p>下载组件，在个人 Cocos 工程中跑相同路线。对比两组间隔，找出最值得追查的慢帧。也可以先用内置样本验证两组平均 60 FPS 的差异。</p><button class="primary" id="trace">采集与对比数据</button>', 'chart');
   if (lab.id === 'replay') workshop = noteCard('实操 · 修复两端的第一处分歧', '<p>下载 TypeScript 参考端与故意留有两处错误的 C++17 程序。逐次修复后，把两端输出粘贴进比较器。</p><button class="primary" id="both">开始双端回放练习</button>', 'code');
+  if (lab.id === 'replay') {
+    workshop += noteCard('综合实战 · 战斗回放对照', '<p>同一局里，人数和总血量都对，战位上的单位却换了身份。切换三种验收标准，追到第一次改变结算结果的事件。</p><a class="primary" href="arena/index.html">逐步看双端战斗</a>', 'launch');
+  }
   let next = '<button class="primary" id="toArchive">整理学习档案</button>';
   if (index < experiments.length - 1) next = `<a href="#${experiments[index + 1].id}" class="primary">下一课 ${icon('forward', 17)}</a>`;
   $('screen').innerHTML = `<div class="work">

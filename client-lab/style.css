@@ -114,6 +114,8 @@ a.textButton:hover { color: var(--active) }
 #topics a[aria-current][data-complete="0"] em { width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
 #topics a:is([data-complete="1"],[data-complete="2"],[data-complete="3"]) em { background: transparent; border: 2px solid #35967e }
 #guide { border-top: 1px solid var(--line); margin: 0 19px; padding: 15px 3px; color: var(--muted); min-height: 48px }
+.arenaLink { margin: 0 19px; padding: 10px 3px; min-height: 44px; color: #1c5c81; font-weight: 600; border-top: 1px solid var(--line) }
+.arenaLink:hover { color: var(--active) }
 #content { margin-left: var(--side); outline: none }
 #mainInner { padding: 31px var(--pad) 20px; max-width: 1360px; margin: auto }
 .head, .navButtons, #tabs, #trail, footer, .under, .panelHeader, .viewHeader, .actionBar, .caption, .underButtons {
