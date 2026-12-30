@@ -111,6 +111,7 @@ function openComparison() {
         action.onclick = () => {
           progress[index].values = example.pair[Number(action.dataset.load)].slice();
           $('modal').close();
+          renderControls();
           calculate();
           saveProgress();
           focusSection(document.querySelector('.lab'));

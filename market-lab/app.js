@@ -52,6 +52,14 @@ const narrow = matchMedia('(max-width: 970px)');
 const storageKey = 'market-lab.v1';
 const pad = value => String(value).padStart(2, '0');
 const lastIndex = lessons.length - 1;
+const questionCount = lessons.reduce((sum, lesson) => sum + lesson.quiz.length, 0);
+
+function controlsFor(model, values) {
+  if (model.tenorControl && values[0] === 1) {
+    return [model.controls[0], model.tenorControl];
+  }
+  return model.controls;
+}
 
 function unit(i) {
   return units[Math.floor(i / 4)];
@@ -88,7 +96,9 @@ function loadProgress() {
       const a = saved.answers?.[j];
       if (Number.isInteger(a) && a >= 0 && a < 3) state.answers[j] = a;
     }
-    models[i].controls.forEach((control, j) => {
+    const controls = controlsFor(models[i], saved.values ?? []);
+    controls.forEach((control, j) => {
+      state.values[j] = control.initial;
       const value = saved.values?.[j];
       if (!Number.isInteger(value) || value < control.min || value > control.max) return;
       if ((value - control.min) % control.step === 0) state.values[j] = value;
@@ -175,14 +185,22 @@ function renderNav() {
     list += `<a href="#${i + 1}"${current}><span class="serial">${pad(i + 1)}</span>${lesson.name}<span class="flex-space"></span><span class="mark ${status}" aria-label="${label}">${status === 'finished' ? icon('check') : ''}</span></a>`;
     meter += '<i class="' + status + '"></i>';
   });
+  const top = $('chapters').scrollTop;
   $('chapters').innerHTML = list;
+  $('chapters').scrollTop = top;
+  let currentRoute = null;
+  for (const link of $('routes').children) {
+    link.removeAttribute('aria-current');
+    if (Number(link.hash.slice(1)) <= index + 1) currentRoute = link;
+  }
+  currentRoute.setAttribute('aria-current', 'step');
   $('meter').innerHTML = meter;
   $('passed').hidden = !progress[index].completed;
 }
 
 function renderControls() {
   let html = '';
-  models[index].controls.forEach((c, i) => {
+  controlsFor(models[index], progress[index].values).forEach((c, i) => {
     if (c.items) {
       html += '<div class="options" role="group" aria-label="' + c.label + '"><span>' + c.label + '</span><div>';
       c.items.forEach((name, j) => {
@@ -207,9 +225,10 @@ function renderControls() {
   $('controls').innerHTML = html;
 }
 
-function calculate() {
+function calculate(keepDetails = true) {
   const values = progress[index].values;
-  models[index].controls.forEach((c, i) => {
+  const open = keepDetails && $('after').querySelector('details[open]');
+  controlsFor(models[index], values).forEach((c, i) => {
     const val = values[i];
     if (c.items) {
       for (const btn of $('controls').querySelectorAll('[data-param="' + i + '"]')) {
@@ -230,16 +249,43 @@ function calculate() {
   if ($('live-calculation')) $('live-calculation').textContent = currentResult.feedback;
   $('before').innerHTML = currentResult.before;
   $('after').innerHTML = currentResult.after || '';
+  const details = $('after').querySelector('details');
+  if (open && details) details.open = true;
   $('response').replaceChildren();
   $('response').className = '';
 }
 
 function setParameter(i, newValue) {
-  const c = models[index].controls[i];
-  progress[index].values[i] = Math.max(c.min, Math.min(c.max, newValue));
+  const values = progress[index].values;
+  const model = models[index];
+  const c = controlsFor(model, values)[i];
+  const changed = values[i] !== newValue;
+  values[i] = Math.max(c.min, Math.min(c.max, newValue));
+  if (model.tenorControl && i === 0 && changed) {
+    values[1] = controlsFor(model, values)[1].initial;
+    renderControls();
+    $('controls').querySelector('[data-choice="' + values[0] + '"]').focus({ preventScroll: true });
+  }
   calculate();
   saveProgress();
 }
+
+document.querySelector('.lab').addEventListener('click', event => {
+  let target = event.target.closest('[data-set]');
+  const row = event.target.closest('.chain tbody tr');
+  if (row) target = row.querySelector('.pick-strike');
+  if (!target) return;
+  const {set, to} = target.dataset;
+  const container = target.closest('.tablebox');
+  const horizontal = container?.scrollLeft;
+  setParameter(Number(set), Number(to));
+  const selector = '[data-set="' + set + '"][data-to="' + to + '"]';
+  const updated = document.querySelector('.lab ' + selector);
+  if (updated && target.tagName === 'BUTTON') {
+    updated.focus({preventScroll: true});
+    if (container) updated.closest('.tablebox').scrollLeft = horizontal;
+  }
+});
 
 $('controls').oninput = event => {
   const input = event.target;
@@ -254,12 +300,14 @@ $('controls').onclick = event => {
     setParameter(i, Number(button.dataset.choice));
     return;
   }
-  const amount = Number(button.dataset.step) * models[index].controls[i].step;
+  const control = controlsFor(models[index], progress[index].values)[i];
+  const amount = Number(button.dataset.step) * control.step;
   setParameter(i, progress[index].values[i] + amount);
 };
 
 $('reset').onclick = () => {
   progress[index].values = models[index].controls.map(c => c.initial);
+  renderControls();
   calculate();
   saveProgress();
 };
@@ -312,13 +360,24 @@ function renderMaterial(lesson, type) {
   if (type === 'explain') {
     html += '<div class="callout">' + icon('bulb') + '<p>' + lesson.takeaway + '</p></div>';
   }
-  html += '<details><summary>参考资料</summary>';
+  return html + '<details><summary>参考资料</summary>' + sourceLinks(lesson) + '</details>';
+}
+
+function sourceLinks(lesson) {
+  let html = '';
   for (const ref of lesson.sources) {
     const [name, url] = references[ref];
     html += '<a target="_blank" rel="noopener noreferrer" href="' + url + '">' + name + icon('external') + '</a>';
   }
-  return html + '</details>';
+  return html;
 }
+
+$('kicker').onclick = event => {
+  if (!event.target.closest('button')) return;
+  const lesson = lessons[index];
+  const intro = '<p>课程数据为静态历史切片。修改实验参数后得到的是在所选假设下的计算结果。</p>';
+  showDialog('第 ' + pad(index+1) + ' 课 · 数据与资料', intro + '<div class="sources">' + sourceLinks(lesson) + '</div>');
+};
 
 function renderQuestions() {
   const lesson = lessons[index];
@@ -448,12 +507,14 @@ function drawer(show) {
 
 $('menu').onclick = () => drawer($('shade').hidden);
 $('shade').onclick = () => drawer(false);
-$('chapters').onclick = event => {
+function followNavLink(event) {
   const link = event.target.closest('a');
   if (!link) return;
   drawer(false);
   if (link.hash === location.hash) renderLesson();
-};
+}
+$('chapters').onclick = followNavLink;
+$('routes').onclick = followNavLink;
 narrow.addEventListener('change', () => drawer(false));
 
 document.addEventListener('keydown', e => {
@@ -474,6 +535,14 @@ function renderLesson() {
   document.title = lesson.title + ' · Market Lab';
   $('lesson-title').textContent = lesson.title;
   $('kicker').innerHTML = '<span>第 ' + pad(index + 1) + ' 课</span><i></i>' + unit(index);
+  const advanced = index >= 12;
+  document.querySelector('.workspace').classList.toggle('advanced', advanced);
+  if (advanced) {
+    $('kicker').insertAdjacentHTML('beforeend', '<button class="source-link">数据来源</button>');
+    $('disclosure').textContent = '历史数据与教学假设，仅供学习，不构成投资建议。';
+  } else {
+    $('disclosure').textContent = '虚构案例与模拟数据，仅供学习，不构成投资建议。';
+  }
   $('prev').disabled = index === 0;
   const nextLabel = index === lastIndex ? '学习记录' : '下一课';
   $('next').innerHTML = '<span>' + nextLabel + '</span>' + icon(index === lastIndex ? 'quiz' : 'right');
@@ -485,11 +554,15 @@ function renderLesson() {
   showTip(false);
   renderNav();
   renderControls();
-  calculate();
+  calculate(false);
   setTab('explain');
   drawer(false);
   const current = $('chapters').querySelector('[aria-current]');
-  if (!narrow.matches) current.scrollIntoView({block: 'nearest'});
+  if (!narrow.matches) {
+    const unitStart = index % 4 === 0;
+    if (unitStart) current.previousElementSibling.scrollIntoView({block: 'start'});
+    else current.scrollIntoView({block: 'nearest'});
+  }
   window.scrollTo(0, 0);
   $('lesson-title').focus({preventScroll: true});
 }
@@ -507,8 +580,9 @@ function showRecord() {
   drawer(false);
   const { done, labs, correct } = progressSummary();
   const complete = done === lessons.length;
-  let html = '<p>' + (complete ? '12 节动手练习和 24 道自测全部通过。现在可以回到任意一课，换一组条件再试。' : '完成本课动手练习并答对两道自测，计为学完一课。点击任意一行可继续学习。') + '</p>';
-  html += '<div class="record-summary"><b>完成 ' + done + ' / 12 课</b><span>练习 ' + labs + ' / 12</span><span>自测 ' + correct + ' / 24</span></div>';
+  const total = lessons.length;
+  let html = '<p>' + (complete ? total + ' 节动手练习和 ' + questionCount + ' 道自测全部通过。现在可以回到任意一课，换一组条件再试。' : '完成本课动手练习并答对两道自测，计为学完一课。点击任意一行可继续学习。') + '</p>';
+  html += `<div class="record-summary"><b>完成 ${done} / ${total} 课</b><span>练习 ${labs} / ${total}</span><span>自测 ${correct} / ${questionCount}</span></div>`;
   for (let i = 0; i < lessons.length; i++) {
     const lab = progress[i].completed ? '练习通过' : '待练习';
     const color = mastered(i) ? 'good' : '';
@@ -540,12 +614,19 @@ $('dictionary').onclick = () => {
 };
 
 $('guide').onclick = () => showDialog('学习指南', `
-  <p>12 节课跟着虚构的「一叶咖啡」从小店走到上市。第 1、2 课从 100 股的简化公司开始，第 3 课起使用扩张后的独立情景。每节可单独打开。</p>
+  <p>28 节课可以按顺序学，也可以从感兴趣的问题开始。前 12 课跟着虚构的「一叶咖啡」理解股票市场，后 16 课读真实财报和历史行情。</p>
+  <div class="routes-list">
+    <button data-go="12">13　读贵州茅台年报，反推价格要求的增长 ${icon('right')}</button>
+    <button data-go="16">17　回看日线、成交量和波动率 ${icon('right')}</button>
+    <button data-go="20">21　读懂一行 Put，试算到期损益 ${icon('right')}</button>
+    <button data-go="22">23　用期权报价反推隐含波动率 ${icon('right')}</button>
+    <button data-go="27">28　写独立研究笔记，核验最初的判断 ${icon('right')}</button>
+  </div>
   <section class="definition"><h3>先预测，再动手</h3><p>读完课题，先猜哪个量会变。拖动滑块或按加减键，每次只改一个条件。用「重置」回到本课的初始状态，已通过的练习记录会保留。</p></section>
   <section class="definition"><h3>解释你看到的差别</h3><p>「课程讲解」介绍具体场景，「公式推导」解释变量与假设。读到陌生词，可以在术语手册里搜索，或展开讲解末尾的参考资料。</p></section>
   <section class="definition"><h3>对照两个情景</h3><p>点开「对照实验」，先预测两个情景的差别，再把 A 或 B 载入当前实验。学完后可以进入「行情回放」，在八个虚构交易日里体验持仓和回撤。这两项不计入课程进度。</p></section>
   <section class="definition"><h3>用新题检验理解</h3><p>按照「动手练习」的条件调好参数，点击「检查答案」。再做两道「随堂自测」，点选后会解释原因，答错可以重试。点击学习进度查看还缺哪项。</p></section>
-  <section class="definition"><h3>关于数据</h3><p>案例、企业和行情均为模拟，货币为人民币。各课会注明简化条件。示例用于学习概念，不提供买卖建议或真实交易。记录只保存在当前浏览器，清除网站数据后会丢失。</p></section>
+  <section class="definition"><h3>关于数据</h3><p>入门课与八日回放使用虚构数据。进阶课以 2025 年 4 月 3 日为研究起点，区分贵州茅台股票、沪深 300 指数和指数期权。点击「数据来源」可核对历史记录。金额以人民币计，模型假设用于练习，不提供买卖建议。进度和笔记保存在当前浏览器，清除网站数据后会丢失。</p></section>
   <button class="primary" data-record>查看学习记录 ${icon('arrow')}</button>`);
 
 $('close').onclick = () => $('modal').close();

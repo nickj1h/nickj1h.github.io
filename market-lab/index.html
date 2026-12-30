@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#06785e">
   <title>Market Lab · 股票市场交互课</title>
-  <meta name="description" content="从一间咖啡店开始，用 12 节交互课学懂股票。试着撮合订单、解读财报、推导估值，再检验自己的判断。">
+  <meta name="description" content="28 节股票市场交互课。从一间咖啡店出发，拆解贵州茅台年报，回看 A 股量价，用沪深 300 期权链反推 IV，写下自己的公司估值报告。">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <script>
     try {
@@ -14,11 +14,19 @@
     } catch {}
   </script>
   <link rel="stylesheet" href="style.css">
-  <script defer src="lessons.js"></script>
-  <script defer src="models.js"></script>
-  <script defer src="app.js"></script>
-  <script defer src="compare.js"></script>
+  <link rel="stylesheet" href="advanced.css">
+  <script defer src="lessons.js?v=2"></script>
+  <script defer src="models.js?v=2"></script>
+  <script defer src="history.js"></script>
+  <script defer src="finance.js"></script>
+  <script defer src="advanced-course.js"></script>
+  <script defer src="advanced-labs.js"></script>
+  <script defer src="app.js?v=2"></script>
+  <script defer src="compare.js?v=2"></script>
+  <script defer src="advanced-cases.js"></script>
   <script defer src="replay.js"></script>
+  <script defer src="toolkit.js"></script>
+  <script defer src="company.js"></script>
 </head>
 <body>
   <a class="skip" href="#lesson-title">跳到本课</a>
@@ -40,6 +48,9 @@
       <span class="row"><strong>学习进度</strong><span class="flex-space"></span><span id="score"></span><span data-icon="right"></span></span>
       <span id="meter"></span>
     </button>
+    <nav id="routes" aria-label="快速跳转">
+      <a href="#1">入门</a><a href="#13">财报</a><a href="#17">量价</a><a href="#21">期权</a>
+    </nav>
     <nav id="chapters" aria-label="全部课程"></nav>
     <div class="sidefoot">
       <span id="storage" data-icon="save">进度已保存在本机</span>
@@ -97,7 +108,7 @@
         </section>
       </div>
       <div class="bottom">
-        <span>虚构案例与模拟数据，仅供学习，不构成投资建议。</span>
+        <span id="disclosure"></span>
         <button id="toQuiz" class="bare">去自测<i data-icon="right"></i></button>
       </div>
     </div>

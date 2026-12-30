@@ -69,10 +69,11 @@ function chart(label, contents, height = 208) {
 function barChart(rows, max, unit) {
   let result = '<div class="bar-chart">';
   for (let i = 0; i < rows.length; i++) {
-    const [name, val] = rows[i];
-    const fill = i === 0 ? 'solid' : 'tint';
+    const [name, val, display] = rows[i];
+    let fill = i === 0 ? 'solid' : 'tint';
+    if (val < 0) fill = 'negative';
     const width = Math.min(100, 100 * Math.abs(val) / max);
-    result += `<div><span>${name}</span><div class="bar-track"><b class="${fill}" style="width:${width}%"></b></div><strong>${number(val)}${unit}</strong></div>`;
+    result += `<div><span>${name}</span><div class="bar-track"><b class="${fill}" style="width:${width}%"></b></div><strong>${display ?? number(val)}${unit}</strong></div>`;
   }
   return result + '</div>';
 }
