@@ -5,15 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101116">
   <title>Shader Lab · 交互式着色器教程</title>
-  <meta name="description" content="用八个可编辑的 WebGL 实验，从像素采样到 Sobel 梯度、法线与光照。含线性代数推导和 Cocos Creator 对照。">
+  <meta name="description" content="20 课中文图形学实验，从第一个片元到三维变换、材质与分块光照。可改 GLSL、看像素差分、评审 AI 方案，配套 C++17 实战。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath fill='%238569fb' d='M1 25l17-9 17 9-17 9z'/%3E%3Cpath fill='%23ac90ff' d='M1 18l17-9 17 9-17 9z'/%3E%3Cpath fill='%23d7c4ff' d='M1 11l17-9 17 9-17 9z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="studio.css">
   <script src="lessons.js" defer></script>
   <script src="advanced.js" defer></script>
   <script src="theory.js" defer></script>
   <script src="lectures.js" defer></script>
   <script src="comparisons.js" defer></script>
+  <script src="pipeline.js" defer></script>
   <script src="renderer.js" defer></script>
+  <script src="lighting.js" defer></script>
+  <script src="mesh.js" defer></script>
+  <script src="space.js" defer></script>
+  <script src="performance.js" defer></script>
+  <script src="studio.js" defer></script>
+  <script src="portfolio.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -24,8 +32,9 @@
         <path fill="#7f61ed" d="M1 25l17-9 17 9-17 9z"/><path fill="#ab8bff" d="M1 18l17-9 17 9-17 9z"/><path fill="#dbcaff" d="M1 11l17-9 17 9-17 9z"/><path fill="#a88df8" d="M12 11l6-3 6 3-6 3z"/>
       </svg>Shader Lab
     </a>
-    <span class="descriptor">交互式着色器教程</span>
+    <span class="descriptor">图形学与渲染工程</span>
     <div class="spacer"></div>
+    <a class="routeLink" href="#path" data-icon="layers">学习路线</a>
     <button id="help" data-icon="book">使用指南</button>
     <a class="github" href="https://github.com/nickj1h/nickj1h.github.io/tree/main/shader-lab" target="_blank" rel="noopener" data-icon="github" aria-label="GitHub 源码"><span>GitHub</span></a>
   </header>
@@ -34,11 +43,13 @@
     <div class="progressTitle"><strong>动手练习</strong><span id="count"></span></div>
     <div id="progress"></div>
     <div class="progressTitle quizProgress"><strong>概念自测</strong><span id="quizCount"></span></div>
+    <div class="progressTitle quizProgress"><strong>AI 评审</strong><span id="reviewCount"></span></div>
     <nav aria-label="课程目录" id="chapters"></nav>
     <div class="sideFoot"><span class="dot"></span><span id="saveState">进度保存在本机</span></div>
   </aside>
   <main>
-    <div class="content">
+    <div id="portfolio" class="content" hidden></div>
+    <div id="classroom" class="content">
       <div class="heading">
         <div>
           <div class="eyebrow" id="eyebrow"></div>
@@ -65,6 +76,7 @@
           <div class="viewport" id="view">
             <img id="image" src="island.svg" alt="月亮升起，群山间的小屋亮起灯火" draggable="false">
             <canvas id="output" width="1024" height="1024" aria-label="着色器实时输出"></canvas>
+            <canvas id="mesh" width="768" height="768" aria-label="三维场景实时输出" hidden></canvas>
             <div id="marker" hidden></div>
             <div class="badge" id="badge" hidden>原图</div>
           </div>
@@ -85,11 +97,12 @@
               <button data-tab="lecture" data-icon="book" aria-pressed="true">讲义</button>
               <button data-tab="shader" data-icon="code" aria-pressed="false">代码实验</button>
               <button data-tab="math" data-icon="function" aria-pressed="false">数学推导</button>
-              <button data-tab="notes" data-icon="layers" aria-pressed="false">知识点</button>
+              <button data-tab="notes" data-icon="layers" aria-pressed="false"><span id="notesName">知识点</span></button>
             </div>
             <article id="lecture" class="tab"></article>
             <div id="shader" class="tab" hidden>
-              <div class="filebar"><span class="language">GLSL</span>fragment.glsl<div class="spacer"></div>
+              <div class="filebar"><span class="language">GLSL</span><span id="fileName">fragment.glsl</span><div class="spacer"></div>
+                <button id="pipeline" hidden>查看管线</button>
                 <button id="copy" class="icon" data-icon="copy" aria-label="复制代码" title="复制代码"></button>
                 <button id="restore" class="icon" data-icon="reset" aria-label="恢复本课代码" title="恢复本课代码"></button>
               </div>
@@ -134,16 +147,38 @@
           <button id="check" class="outlined" data-icon="check">检查参数</button>
         </div>
       </section>
+      <section id="report" class="panel shelf" hidden aria-live="polite"></section>
+      <section id="timing" class="panel shelf" hidden>
+        <div class="eyebrow">BENCHMARK · 受控测量</div>
+        <h2>什么时候分块更划算？</h2>
+        <p>先过画面验收，再固定当前参数。两条路径共用你的材质函数，分别全算四灯和按块筛选。在 256 × 256 下各预热 4 次、交错测量 24 次，每轮调换先后顺序。计时包括 CPU 提交、绘制、排队和读回一个像素的等待时间。</p>
+        <p>保持标签页可见。先测半径倍率 1，再测 10，比较两组结果。浏览器可能使用软件渲染，数据只代表本次环境，无法代替目标机的 GPU 计时。</p>
+        <div class="benchActions"><button id="bench" class="primary">开始对照测量</button><button id="benchSave" class="outlined" hidden>导出原始 CSV</button><span id="benchState" role="status"></span></div>
+        <div id="benchData"></div>
+      </section>
+      <section id="fieldwork" class="panel shelf" hidden>
+        <div class="eyebrow">REVIEW · AI 代码评审</div>
+        <h2 id="reviewTitle"></h2>
+        <pre id="reviewCode"></pre>
+        <div id="reviewOptions" class="picks"></div>
+        <p id="reviewReason" role="status"></p>
+        <div class="fieldEnd">
+          <h2>把结论带回项目</h2><p id="deliverable"></p>
+          <label for="journal">留下你的证据</label>
+          <textarea id="journal" rows="4" maxlength="6000" placeholder="写下假设、最小反例、实际测量和回退条件。保存在本机，请勿填写保密资料。"></textarea>
+          <div class="benchActions"><button class="outlined" id="saveLesson">导出本课记录</button><a href="#path">查看作品要求 ↗</a><button class="primary" id="fieldNext">下一课</button></div>
+        </div>
+      </section>
       <section id="quiz" class="panel" aria-labelledby="quizTitle">
         <div class="eyebrow">PREDICT · 概念自测</div>
         <h2 id="quizTitle"></h2>
-        <div id="options"></div>
+        <div id="options" class="picks"></div>
         <p id="reason" role="status"></p>
         <div class="quizEnd"><p id="bridge"></p><button class="primary" id="practice">去写代码 <span data-icon="right"></span></button></div>
       </section>
       <div class="endLinks">
         <span id="guideLink">在画面上移动指针可读取 UV 和像素颜色</span>
-        <button id="toNotes">在 Cocos 中怎么写 <span data-icon="right"></span></button>
+        <button id="toNotes"><span id="toNotesText">在 Cocos 中怎么写</span><span data-icon="right"></span></button>
       </div>
     </div>
   </main>
@@ -191,6 +226,99 @@
         </g>
       </svg>
       <figcaption>横轴是离光心的距离，纵轴是暖灯权重。两条曲线在半径中点相交，靠近边缘时，哪一条先放缓了下降速度？</figcaption>
+    </figure>
+  </template>
+  <template id="basisFigure">
+    <figure>
+      <svg viewBox="0 0 360 162" role="img" aria-label="局部 T 轴由屏幕向右转到向上，B 轴由向上转到向左">
+        <g fill="#172c31" stroke="#326366"><circle cx="75" cy="77" r="53"/><circle cx="285" cy="77" r="53"/></g>
+        <g stroke="#465459" stroke-dasharray="3 3"><path d="M22 77H128M75 24V130M232 77H338M285 24V130"/></g>
+        <g stroke-width="3" fill="none" stroke-linejoin="round">
+          <path stroke="#71e1c0" d="M75 77H130M121 70L130 77L121 84M285 77V22M278 31L285 22L292 31"/>
+          <path stroke="#ffcd7e" d="M75 77V22M68 31L75 22L82 31M285 77H230M239 70L230 77L239 84"/>
+        </g>
+        <g fill="currentColor" font-size="14" text-anchor="middle">
+          <text x="75" y="15">B</text><text x="140" y="82">T</text><text x="219" y="82">B</text><text x="285" y="15">T</text>
+          <text x="75" y="153">旋转前</text><text x="285" y="153">逆时针 90°</text>
+          <text x="180" y="66" font-size="25">↶</text>
+        </g>
+      </svg>
+      <figcaption>用手指沿绿色的 T 轴走。即使局部横分量一直是正的，旋转后在屏幕上也会向上走。</figcaption>
+    </figure>
+  </template>
+  <template id="energyFigure">
+    <figure>
+      <svg viewBox="0 0 360 132" role="img" aria-label="三个灰阶对应编码数值 255、188 和 128，线性光约为 100%、50% 和 22%">
+        <rect x="5" width="108" height="72" rx="5" fill="#fff"/>
+        <rect x="126" width="108" height="72" rx="5" fill="#bcbcbc"/>
+        <rect x="247" width="108" height="72" rx="5" fill="#808080"/>
+        <g fill="currentColor" text-anchor="middle" font-size="14">
+          <text x="59" y="94">255</text><text x="180" y="94">188</text><text x="301" y="94">128</text>
+          <text x="59" y="119">全光</text><text x="180" y="119">约 50% 光量</text><text x="301" y="119">约 22% 光量</text>
+        </g>
+      </svg>
+      <figcaption>这是按 sRGB 编码的灰阶样本。码值可以从图片读取，屏幕的实际亮度还受显示器设置影响。</figcaption>
+    </figure>
+  </template>
+  <template id="occlusionFigure">
+    <figure>
+      <svg viewBox="0 0 360 154" role="img" aria-label="两条从观察点到灯的线段，第一条经过圆柱，第二条只有延长线经过圆柱">
+        <g fill="none" stroke-width="2">
+          <path stroke="#76dfbb" d="M20 42H245 M20 116H245"/>
+          <path stroke="#9390a4" stroke-dasharray="4 5" d="M245 42H348 M245 116H348"/>
+          <g stroke="#b197e8" fill="#8c67d478"><circle cx="142" cy="33" r="22"/><circle cx="303" cy="107" r="22"/></g>
+          <path stroke="#f3bd77" d="M142 33V42 M303 107L245 116"/>
+        </g>
+        <g fill="#70deb6"><circle cx="20" cy="42" r="5"/><circle cx="20" cy="116" r="5"/></g>
+        <g fill="#ffd481"><circle cx="245" cy="42" r="7"/><circle cx="245" cy="116" r="7"/></g>
+        <g fill="currentColor" font-size="14"><text x="13" y="27">P</text><text x="13" y="101">P</text><text x="231" y="25">灯</text><text x="231" y="100">灯</text><text x="59" y="67">被挡住</text><text x="59" y="141">能看见灯</text></g>
+      </svg>
+      <figcaption>下图里，垂足落在灯的后面。截断参数后，离柱心最近的有效点就是灯心。</figcaption>
+    </figure>
+  </template>
+  <template id="pinholeFigure">
+    <figure>
+      <svg viewBox="0 0 360 184" role="img" aria-label="相机到两根等高竖杆的距离分别为三和六，玻璃上前者的投影长度是后者的两倍">
+        <path d="M27 95H340 M116 26V161" stroke="#88869d" stroke-dasharray="4 4"/>
+        <path d="M174 43L27 95L174 147" stroke="#ffcb7b" fill="none"/>
+        <path d="M321 43L27 95L321 147" stroke="#74daba" fill="none"/>
+        <g stroke-width="6"><path d="M174 43V147M111 63.5V126.5" stroke="#ffcb7b"/><path d="M321 43V147M121 79.25V110.75" stroke="#74daba"/></g>
+        <circle cx="27" cy="95" r="5" fill="#d8ccff"/>
+        <g text-anchor="middle" fill="currentColor" font-size="14">
+          <text x="27" y="122">眼睛</text><text x="116" y="18">玻璃</text><text x="174" y="170">深度 3</text><text x="321" y="170">深度 6</text>
+        </g>
+      </svg>
+      <figcaption>侧视图。玻璃上的两段投影为便于比较，左右错开绘制。相同物体的深度翻倍，投影长度减半。</figcaption>
+    </figure>
+  </template>
+  <template id="normalFigure">
+    <figure>
+      <svg viewBox="0 0 360 150" role="img" aria-label="水平方向扩大两倍后，正确法线比原来更接近竖直，错误法线更接近水平">
+        <g stroke-width="3" fill="none">
+          <path d="M33 128L128 33M144 136L344 36" stroke="#d6c8ff"/>
+          <path d="M80 81L33 34M44 33L33 34L32 45M244 86L214 26M212 38L214 26L225 32" stroke="#75deb6"/>
+          <path d="M244 86L164 46" stroke="#ff947e" stroke-dasharray="5 4"/>
+          <path d="M72 73L80 65L88 73M239 76L249 71L254 81" stroke="#a2abb9" stroke-width="1.3"/>
+        </g>
+        <g font-size="14" fill="currentColor" text-anchor="middle">
+          <text x="75" y="143">变形前</text><text x="262" y="143">沿横轴拉伸两倍</text><text x="211" y="17" fill="#75deb6">逆转置</text><text x="158" y="38" fill="#ff947e">同乘</text>
+        </g>
+      </svg>
+      <figcaption>绿色法线始终和紫色切线垂直。把红色虚线缩短到单位长度，也修不好错误的夹角。</figcaption>
+    </figure>
+  </template>
+  <template id="tileFigure">
+    <figure>
+      <svg viewBox="0 0 360 206" role="img" aria-label="灯的半径为 22，灯心到右邻块中心为 32，到右邻块最近点只有 16">
+        <rect x="20" y="27" width="160" height="160" fill="#20202d" stroke="#737488"/>
+        <rect x="180" y="27" width="160" height="160" fill="#193037" stroke="#7ca7b7"/>
+        <circle cx="100" cy="107" r="110" stroke="#ffbd72" fill="#ffa14433"/>
+        <path d="M180 107H260" stroke="#ff907d" stroke-dasharray="4 3" stroke-width="2"/>
+        <path d="M100 107H180" stroke="#79e6c1" stroke-width="3"/>
+        <circle cx="100" cy="107" r="5" fill="#ffbd72"/><circle cx="180" cy="107" r="5" fill="#79e6c1"/><circle cx="260" cy="107" r="5" fill="#ff907d"/>
+        <g font-size="14" fill="currentColor" text-anchor="middle"><text x="100" y="89">灯心</text><text x="180" y="89">最近点</text><text x="260" y="89">块中心</text><text x="140" y="128">16</text><text x="219" y="128">16</text><text x="266" y="167">右邻块</text></g>
+      </svg>
+      <figcaption>灯心到块中心的距离为 32，到右邻块最近点只有 16。半径是 22，橙色区域有一部分已经进入右邻块。</figcaption>
     </figure>
   </template>
   <noscript>请启用 JavaScript 来运行互动实验。</noscript>

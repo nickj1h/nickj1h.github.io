@@ -1,0 +1,120 @@
+/* 20 课共用同一份目录，后续章节用光照、几何和采样图形识别。 */
+.routeLink { font-size:13px; color:#cbb6ff; white-space:nowrap }
+.onPath .routeLink { color:var(--mint) }
+#side { scroll-padding:20px 0 }
+#progress { gap:2px }
+#progress i { min-width:2px }
+#chapters a { padding:7px 9px; gap:9px; font-size:13px; line-height:1.4 }
+#chapters h3 { margin:19px 0 8px 10px }
+#chapters b { flex:none }
+#chapters svg { flex:none; width:13px }
+#chapters .thumb { width:29px; height:29px; border-radius:6px }
+.thumb.t9 { background:radial-gradient(circle at 44% 41%, #f9e69e 3%, #a5ebdd 8%, #438d88 20%, #194953 41%, #c39752 43% 49%, #372744 53%) }
+.thumb.t10 { filter:brightness(1.3) saturate(.8) }
+.thumb.t11 { background:radial-gradient(circle at 60% 63%, #4d5867 0 17%, transparent 20%), conic-gradient(from 113deg at 55% 52%, #17152b 0deg 41deg,transparent 43deg), radial-gradient(circle at 23% 18%, #ffdf8f,#a25455,#282037) }
+.thumb.t12 { background:linear-gradient(90deg,#de634f 0 17%,transparent 18% 82%,#3ca899 83%), linear-gradient(153deg,#f47c51,#4e4652 55%,#5abb9b) }
+.thumb.t13,.thumb.t14 { background:linear-gradient(165deg,#252044 46%,#a578d8 47% 58%,#3c8ba4 59% 73%,#24415f 74%); position:relative }
+.thumb.t13:before,.thumb.t14:before { content:""; position:absolute; width:6px; height:15px; left:13px; top:4px; background:linear-gradient(#ffd582 27%,#ee866d 28% 48%,#ded9f4 48% 71%,#d55459 72%) }
+.thumb.t14:before { box-shadow:-9px 3px #ffe49c,8px -3px #f49983; transform:scale(.8) }
+.thumb.t15 { background:radial-gradient(ellipse 45% 32% at 50% 50%,#ffffcf,#d78e52 38%,#613347 94%,#171626) }
+.thumb.t16 { background:radial-gradient(circle at 39% 33%,#fff1cd 2%,#ffcf8a 10%,#b55140 27%,#412446 50%,#1e192d 53%) }
+.thumb.t17 { background:repeating-conic-gradient(#c99163 0% 25%,#363560 0% 50%) 50% / 13px 13px }
+.thumb.t18 { filter:blur(1px) }
+.thumb.t19 { background:radial-gradient(circle at 30% 72%,#e5a152,transparent 31%),radial-gradient(circle at 74% 22%,#a881fc,transparent 38%),radial-gradient(circle at 55% 52%,#5db2db,transparent 40%),#121119 }
+.thumb.t20 { filter:brightness(.85) saturate(1.6) }
+#pipeline { margin-left:7px; color:var(--purple); font-size:12px }
+#preview,.shelf { scroll-margin-top:calc(var(--top) + 12px) }
+.workshop .editor { min-height:435px }
+.workshop.study .editor { min-height:0 }
+.workshop .reading { white-space:normal; overflow-wrap:anywhere }
+.workshop .reading .live { line-height:1.85 }
+.workshop .reading pre { white-space:pre-wrap; overflow-wrap:anywhere }
+.workshop #notes a { margin:2px 0 10px; font-size:13px; color:#a3dfda; display:block }
+.workshop #notes .outlined { margin-top:5px; font-size:13px }
+.kit { display:flex; flex-wrap:wrap; gap:5px 18px }
+.shelf { margin-top:20px; padding:24px clamp(18px,2vw,32px); font-size:15px; line-height:1.85 }
+.shelf h2 { margin-top:7px; line-height:1.55; font-size:19px }
+.shelf p { color:#c5c7d4; margin:10px 0 14px; overflow-wrap:anywhere }
+.shelf pre { font:14px/1.7 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; color:#c8dfff; padding:15px; border-radius:8px; background:#111219; margin:16px 0 }
+.shelf a,.pathIntro a:not(.primary) { color:#c4acff; font-size:14px }
+.shelf a:hover,.routeLink:hover { text-decoration:underline }
+.shelf textarea { border:1px solid #383a48; padding:13px; border-radius:10px; color:#f4f1fd; background:#111219; width:100%; font-size:14px; line-height:1.8; margin-top:10px; resize:vertical }
+.fieldEnd { border-top:1px solid var(--edge); margin-top:20px; padding-top:12px }
+.fieldEnd label { display:block; font-size:14px; font-weight:600; color:var(--mint) }
+#fieldNext { margin-left:auto }
+.benchActions,.caseButtons,.pairLinks { display:flex; gap:12px; align-items:center; flex-wrap:wrap }
+.benchActions { margin:12px 0 0; gap:12px 18px }
+#benchState { color:var(--mint); font-size:14px }
+#benchData { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,337px),1fr)); gap:12px }
+#benchData article { margin-top:18px; padding:13px; background:#111219; border-radius:10px }
+#benchData h3 { font-size:14px }
+#benchData p, #report .stats { font:14px/1.7 var(--mono); margin:6px 0; color:#adddcb }
+#benchData small { color:#aaaec6; font-size:12px }
+.caseButtons button { border:1px solid #383949; height:37px; border-radius:9px; padding:0 13px; font-size:14px }
+.caseButtons .pass { color:var(--mint) }
+.caseButtons .fail { color:#ffb08c }
+.caseButtons [aria-pressed=true] { background:#30294a; border-color:var(--purple); color:#e2daff }
+.proof { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; max-width:635px; margin:18px 0 }
+.proof figure { margin:0; text-align:center; min-width:0; font-size:13px; color:#bdbfd1 }
+.proof canvas { width:100%; image-rendering:pixelated; background:#101117; border-radius:8px }
+#report .outlined { margin-top:10px; font-size:13px }
+#reviewOptions { display:grid; grid-template-columns:repeat(3,1fr); gap:10px }
+#reviewOptions button { text-align:left; background:#101117; border:1px solid #36384a; color:#dedfec; border-radius:9px; font-size:14px; white-space:normal; justify-content:flex-start; gap:10px; padding:12px }
+#reviewOptions b { color:var(--purple); font:14px var(--mono) }
+#reviewOptions .correct { border-color:var(--mint); background:#162c2b }
+#reviewOptions .retry { border-color:#e0ab70; background:#32271d }
+#reviewOptions button:hover { border-color:var(--purple) }
+#reviewReason.correct { color:var(--mint) }
+#reviewReason.retry { color:#edc785 }
+#reviewReason:empty { display:none }
+#dialog summary,.shelf summary { color:var(--purple); cursor:pointer; padding:6px 0; font-size:14px }
+#portfolio { max-width:1050px; padding-bottom:5vh }
+.pathIntro { padding:clamp(23px,3vw,40px); background:linear-gradient(95deg,#211b33 0%,#201c31fa 46%,#201c31a0 74%,#07112937),url(island.svg) 100% 45% / min(570px,70%) auto no-repeat; border:1px solid #453956; border-radius:18px }
+.pathIntro h1 { margin:10px 0; font-size:clamp(22px,2.35vw,35px) }
+.pathIntro p { max-width:37em; line-height:1.9; font-size:15px; color:#ddd9e8; margin-bottom:20px }
+.pathIntro .outlined { background:#181726 }
+.pathNote { margin:20px 4px; line-height:1.85; color:#bcbdcd }
+.stageTitle { display:flex; align-items:center; gap:13px; flex-wrap:wrap }
+.stageTitle h2 { margin:0; font-size:20px }
+.stageNo { font:16px var(--mono); color:#b7a2e5; padding:8px; border-radius:7px; background:#312849 }
+.stageTitle a { margin-left:auto }
+.stageCard .pairLinks { padding:8px 0; font-size:13px; color:#acafc0; line-height:1.6 }
+.stageCard .pairLinks a { color:#91d3c5 }
+.stageCard .prompt { border-left:2px solid #7964b8; padding-left:13px; font-size:14px }
+.stageCard label { display:flex; align-items:flex-start; color:#cccede; font-size:14px; gap:10px; margin-top:8px; cursor:pointer }
+.stageCard input { accent-color:var(--purple); margin-top:5px; flex:none; width:16px; height:16px }
+@media(min-width:851px) {
+  .workshop:not(.study):not(.expanded) .preview { position:sticky; top:calc(var(--top) + 12px) }
+  .workshop:not(.study):not(.expanded) .viewport { width:min(calc(100% - 28px),max(300px,calc(100dvh - 225px))); align-self:center }
+}
+@media(max-width:850px) {
+  #reviewOptions,.picks#options { grid-template-columns:1fr }
+  .pathIntro { background-size:cover; background-position:center }
+  .pathIntro p { text-shadow:0 1px 4px #000 }
+  .workshop .filebar { padding:0 10px }
+  .workshop .workspace .tabs { order:-2 }
+  .shelf { padding:18px; font-size:14px }
+  .shelf h2,.stageTitle h2 { font-size:17px }
+  .stageTitle { gap:8px }
+  .stageTitle a { margin:0 }
+  .caseButtons,.proof { gap:7px }
+  .caseButtons button { font-size:12px; padding:0 9px }
+}
+@media(max-width:540px) {
+  .routeLink svg,.tabs svg { display:none }
+  .top { gap:12px }
+  .top .brand { font-size:17px; gap:5px }
+  .routeLink,#help { font-size:12px }
+  .filebar .icon { width:25px }
+  #fieldNext { margin:0 }
+  #pipeline { font-size:11px }
+  .tabs button { font-size:12.5px }
+  .shelf pre { font-size:12px }
+}
+@media(max-width:380px) {
+  .github { display:none }
+  .top { gap:9px }
+  .tabs { padding-inline:9px }
+  .tabs button { font-size:12px }
+  .workshop .filebar .language { display:none }
+}

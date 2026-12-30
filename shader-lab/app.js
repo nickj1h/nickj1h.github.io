@@ -29,13 +29,18 @@ function icon(id) {
 
 const el = id => document.getElementById(id);
 for (const item of document.querySelectorAll('[data-icon]')) item.insertAdjacentHTML('afterbegin', icon(item.dataset.icon));
-const courses = lessons.concat(advancedLessons);
+const workshops = lightingLabs.concat(spaceLabs, performanceLabs);
+const courses = lessons.concat(advancedLessons, workshops);
 const key = 'shader-lab.learning.v1';
 const code = el('code');
-const output = el('output');
+const flatCanvas = el('output');
+const meshCanvas = el('mesh');
+let output = flatCanvas;
 const img = el('image');
 const example = img.getAttribute('src');
-const viewer = createPreview(output);
+const flatViewer = createPreview(flatCanvas);
+let meshViewer;
+let viewer = flatViewer;
 const pad = n => String(n).padStart(2, '0');
 const limit = x => Math.min(1, Math.max(0, x));
 let records = {};
@@ -45,6 +50,10 @@ let lastTick = 0, frame = 0, messageTimer, activeURL;
 let cursor = [0.5, 0.5];
 let valid = false;
 let demoIndex = 0;
+let workshop = false;
+let demoValues = {};
+let benchmarkRun = 0;
+let onPath = false;
 try {
   records = JSON.parse(localStorage.getItem(key)) || {};
 } catch {
@@ -79,11 +88,15 @@ function navigation() {
   for (let i = 0; i < courses.length; i++) {
     if (i === 0) links += '<h3>基础实验</h3>';
     if (i === 5) links += '<h3>线性代数与视觉</h3>';
+    if (i === 8) links += '<h3>光照与材质</h3>';
+    if (i === 12) links += '<h3>三维渲染管线</h3>';
+    if (i === 16) links += '<h3>性能与交付</h3>';
     const done = records[i]?.done;
     if (done) completed++;
-    const current = i === index ? ' aria-current="page"' : '';
+    const current = !onPath && i === index ? ' aria-current="page"' : '';
     const mark = done ? '<span class="sr">已完成</span>' + icon('check') : '';
-    links += '<a href="#' + (i + 1) + '"' + current + '><span class="thumb t' + (i + 1) + '"></span><b>' + pad(i + 1) + '</b>' + courses[i].title + mark + '</a>';
+    const thumb = '<span class="thumb t' + (i + 1) + '"></span>';
+    links += '<a href="#' + (i + 1) + '"' + current + '>' + thumb + '<b>' + pad(i + 1) + '</b>' + courses[i].title + mark + '</a>';
     bars += done ? '<i class="finished"></i>' : '<i></i>';
   }
   el('chapters').innerHTML = links;
@@ -91,7 +104,9 @@ function navigation() {
   el('count').textContent = completed + ' / ' + courses.length;
   const understood = courses.filter((course, i) => records[i]?.understood).length;
   el('quizCount').textContent = understood + ' / ' + courses.length;
-  el('done').hidden = !records[index].done;
+  const reviewed = courses.filter((course, i) => records[i]?.reviewed).length;
+  el('reviewCount').textContent = reviewed + ' / ' + workshops.length;
+  el('done').hidden = !records[index]?.done;
   return completed;
 }
 
@@ -156,9 +171,11 @@ function tick(now) {
 
 function render() {
   if (!viewer) return;
-  viewer.draw(values, time);
+  const defaults = workshop && tab === 'lecture';
+  viewer.draw(defaults ? demoValues : values, time);
   const px = viewer.read(cursor[0], cursor[1], comparing);
-  el('uv').textContent = 'UV ' + cursor[0].toFixed(2) + ', ' + cursor[1].toFixed(2);
+  const prefix = lesson?.stage ? '屏幕 ' : 'UV ';
+  el('uv').textContent = prefix + cursor[0].toFixed(2) + ', ' + cursor[1].toFixed(2);
   if (px) {
     const hex = '#' + [px[0], px[1], px[2]].map(n => n.toString(16).padStart(2, '0')).join('').toUpperCase();
     el('hex').textContent = hex;
@@ -178,6 +195,7 @@ function compare(on) {
 }
 
 function run() {
+  cancelBenchmark();
   if (!viewer) {
     status('WebGL 不可用', false);
     el('errors').hidden = false;
@@ -185,7 +203,7 @@ function run() {
     return;
   }
   try {
-    animated = viewer.build(code.value, lesson.controls);
+    animated = viewer.build(code.value, lesson.controls, lesson);
     valid = true;
     lastGood = code.value;
     paused = false;
@@ -204,11 +222,13 @@ function run() {
 
 function format(control, value) {
   if (control.step === 1) return String(value);
-  return value.toFixed(control.step < 0.1 ? 2 : 1);
+  const decimal = String(control.step).split('.')[1];
+  return value.toFixed(decimal ? decimal.length : 0);
 }
 
 /** 输入框和滑块共享相同的范围、精度及着色器变量。 */
 function setValue(control, number) {
+  cancelBenchmark();
   const name = control.uniform;
   const slider = el(name);
   slider.value = String(number);
@@ -258,7 +278,12 @@ function setupControls() {
 // 推导面板从原图读数，展示教材公式在所选纹素上的计算。
 function liveMath() {
   const line = el('live');
-  if (!viewer || !line) return;
+  if (!line) return;
+  if (workshop) {
+    line.textContent = lesson.measure(values, cursor[0], cursor[1], output.width);
+    return;
+  }
+  if (!viewer) return;
   if (code.value !== lesson.code) {
     line.textContent = '推导按本课初始代码计算。恢复代码后可查看联动数值。';
     return;
@@ -322,11 +347,15 @@ function liveMath() {
 }
 
 function reading() {
-  const t = theory[index];
+  const t = workshop ? lesson.theory : theory[index];
   el('math').innerHTML = '<h3>' + t.title + '</h3><pre></pre><div class="live" id="live"></div><p>' + t.body + '</p><p><strong>联系 CV</strong>' + t.link + '</p><p><strong>再试一下</strong>' + t.experiment + '</p>';
   el('math').querySelector('pre').textContent = t.formula;
   const notes = el('notes');
   notes.replaceChildren();
+  if (workshop) {
+    fieldNotes(notes);
+    return;
+  }
   for (const item of lesson.concepts) {
     const term = document.createElement('code');
     term.textContent = item.term;
@@ -364,7 +393,7 @@ function paragraph(text) {
 }
 
 function makeLecture() {
-  const chapter = lectures[index];
+  const chapter = workshop ? lesson : lectures[index];
   const article = el('lecture');
   article.replaceChildren();
   for (const section of chapter.sections) {
@@ -384,48 +413,54 @@ function makeLecture() {
     }
     article.append(block);
   }
-  const question = chapter.prediction;
-  el('quizTitle').textContent = question.question;
-  el('options').replaceChildren();
-  el('reason').textContent = '';
+  makeChoices(chapter.prediction, 'options', 'reason', 'understood');
+  el('quizTitle').textContent = chapter.prediction.question;
   el('bridge').textContent = chapter.bridge;
+  const pair = workshop ? lesson.demo : comparisons[index];
+  el('modeA').textContent = 'A　' + pair[0].label;
+  el('modeB').textContent = 'B　' + pair[1].label;
+}
+
+function makeChoices(question, container, reason, flag) {
+  const options = el(container);
+  options.replaceChildren();
+  el(reason).textContent = '';
+  el(reason).className = '';
   for (const [n, text] of question.options.entries()) {
     const choice = document.createElement('button');
     const letter = document.createElement('b');
     letter.textContent = 'ABC'[n];
     choice.append(letter, text);
     choice.setAttribute('aria-pressed', 'false');
-    choice.onclick = () => answer(n);
-    el('options').append(choice);
+    choice.onclick = () => {
+      answer(question, n, options, el(reason));
+      if (n === question.correct && !records[index][flag]) {
+        records[index][flag] = true;
+        save();
+        navigation();
+      }
+    };
+    options.append(choice);
   }
-  if (records[index].understood) answer(question.correct);
-  el('modeA').textContent = 'A　' + comparisons[index][0].label;
-  el('modeB').textContent = 'B　' + comparisons[index][1].label;
+  if (records[index][flag]) answer(question, question.correct, options, el(reason));
 }
 
 /** 自测独立于原有的调参进度，选错时解释推理在哪一步出现了偏差。 */
-function answer(n) {
-  const question = lectures[index].prediction;
+function answer(question, n, options, feedback) {
   const ok = n === question.correct;
-  const feedback = el('reason');
   feedback.className = ok ? 'correct' : 'retry';
   feedback.textContent = (ok ? '预测正确。' : '再想一步。') + question.explanations[n];
-  for (const [i, button] of Array.from(el('options').children).entries()) {
+  for (const [i, button] of Array.from(options.children).entries()) {
     button.setAttribute('aria-pressed', String(i === n));
     button.className = '';
     if (i === n) button.className = feedback.className;
-  }
-  if (ok && !records[index].understood) {
-    records[index].understood = true;
-    save();
-    navigation();
   }
 }
 
 /** 对照用独立片元程序，退出讲义时恢复读者上次成功运行的代码。 */
 function loadProgram(source) {
   if (!viewer) return;
-  animated = viewer.build(source, lesson.controls);
+  animated = viewer.build(source, lesson.controls, lesson);
   paused = false;
   time = 0;
   compare(false);
@@ -433,14 +468,16 @@ function loadProgram(source) {
 
 function showDemo(n) {
   demoIndex = n;
-  const item = comparisons[index][n];
+  const item = workshop ? lesson.demo[n] : comparisons[index][n];
   el('modeA').setAttribute('aria-pressed', String(n === 0));
   el('modeB').setAttribute('aria-pressed', String(n === 1));
   el('caption').textContent = item.caption;
   if (viewer) {
-    loadProgram(item.source);
+    let src = item.source;
+    if (workshop) src = n === 0 ? lesson.code : lesson.reference;
+    loadProgram(src);
   } else {
-    el('caption').textContent = '当前只显示原图。请开启浏览器的 WebGL 支持来运行实验。';
+    el('caption').textContent = '请启用浏览器的 WebGL 支持来运行实验。讲义、自测和 AI 评审仍可使用。';
   }
 }
 
@@ -453,6 +490,10 @@ el('modeB').onclick = () => showDemo(1);
 el('tryCode').onclick = openExperiment;
 el('practice').onclick = openExperiment;
 el('sampleCode').onclick = () => {
+  if (workshop) {
+    showPair();
+    return;
+  }
   const body = el('dialogBody');
   body.replaceChildren();
   const title = document.createElement('h2');
@@ -470,6 +511,7 @@ el('sampleCode').onclick = () => {
 };
 
 function showTab(id) {
+  cancelBenchmark();
   const wasReading = tab === 'lecture';
   const lecture = id === 'lecture';
   tab = id;
@@ -478,9 +520,17 @@ function showTab(id) {
   el('quiz').hidden = !lecture;
   el('settings').hidden = lecture;
   el('task').hidden = lecture;
+  const chapter = workshop ? lesson : lectures[index];
   el('previewTitle').textContent = lecture ? '对照实验' : '实时预览';
-  el('title').textContent = lecture ? lectures[index].question : lesson.title;
-  el('intro').textContent = lecture ? lectures[index].lead : lesson.intro;
+  el('title').textContent = lecture ? chapter.question : lesson.title;
+  let intro = lesson.intro;
+  if (workshop) {
+    intro = lesson.challenge;
+    if (id === 'notes') intro = '先在工程里复现一个失败样例，再审查下方的 AI 建议。你的反例与证据会随本课一起保存在当前浏览器。';
+    if (id === 'math') intro = '下面按讲义中的参考模型推算。改动参数，或把指针移到预览中的另一个位置，再同实际输出对照。';
+  }
+  el('intro').textContent = lecture ? chapter.lead : intro;
+  updateStudioPanels();
   if (!lecture && index === 3) el('intro').textContent = '点击画面可以移动光心。' + lesson.intro;
   const topic = lecture ? lesson.title : lesson.subtitle;
   el('eyebrow').textContent = 'LESSON ' + pad(index + 1) + '   /   ' + topic;
@@ -497,10 +547,45 @@ function showTab(id) {
 }
 
 function navigate() {
+  cancelBenchmark();
+  cancelAnimationFrame(frame);
+  if (el('dialog').open) el('dialog').close();
+  if (document.body.classList.contains('expanded')) expand(false);
+  menu(false);
+  onPath = location.hash === '#path';
+  el('portfolio').hidden = !onPath;
+  el('classroom').hidden = onPath;
+  document.body.classList.toggle('onPath', onPath);
+  if (onPath) {
+    document.title = '学习路线与作品 · Shader Lab';
+    navigation();
+    showPortfolio();
+    window.scrollTo(0, 0);
+    return;
+  }
   const requested = Number(location.hash.slice(1));
   index = 0;
   if (Number.isInteger(requested) && requested >= 1 && requested <= courses.length) index = requested - 1;
   lesson = courses[index];
+  workshop = Boolean(lesson.reference);
+  document.body.classList.toggle('workshop', workshop);
+  tab = 'shader';
+  demoValues = {};
+  for (const control of lesson.controls) demoValues[control.uniform] = control.value;
+  flatCanvas.hidden = true;
+  meshCanvas.hidden = true;
+  output = flatCanvas;
+  viewer = flatViewer;
+  if (lesson.stage) {
+    if (meshViewer === undefined) meshViewer = createMeshPreview(meshCanvas);
+    output = meshCanvas;
+    viewer = meshViewer;
+  }
+  const usesImage = !workshop || lesson.usesImage === true;
+  el('upload').hidden = !usesImage;
+  el('compare').hidden = !usesImage;
+  el('defaultImage').hidden = !usesImage || !activeURL;
+  img.hidden = !usesImage;
   if (!records[index]) records[index] = {};
   const saved = records[index];
   values = saved.values || {};
@@ -508,6 +593,7 @@ function navigate() {
   cursor = [0.5, 0.5];
   document.title = lesson.title + ' · Shader Lab';
   el('question').textContent = lesson.challenge;
+  el('done').textContent = workshop ? '曾通过' : '已完成';
   el('feedback').textContent = '';
   el('tip').textContent = lesson.hint;
   setHint(false);
@@ -516,8 +602,11 @@ function navigate() {
   const final = index === courses.length - 1;
   el('next').innerHTML = (final ? '课程回顾' : '下一课') + icon('right');
   navigation();
+  const link = el('chapters').querySelector('[aria-current]');
+  if (link) link.scrollIntoView({block:'nearest'});
   reading();
   makeLecture();
+  setupStudio();
   setupControls();
   code.value = saved.code ?? lesson.code;
   code.scrollTop = 0;
@@ -525,10 +614,10 @@ function navigate() {
   highlight();
   demoIndex = 0;
   if (viewer) {
-    animated = viewer.build(lesson.code, lesson.controls);
+    animated = viewer.build(lesson.code, lesson.controls, lesson);
     if (lastGood !== lesson.code && lastGood !== code.value) {
       try {
-        animated = viewer.build(lastGood, lesson.controls);
+        animated = viewer.build(lastGood, lesson.controls, lesson);
       } catch {
         lastGood = lesson.code;
       }
@@ -536,7 +625,6 @@ function navigate() {
   }
   run();
   showTab('lecture');
-  menu(false);
   window.scrollTo(0, 0);
 }
 
@@ -553,6 +641,10 @@ function check() {
     msg.textContent = '请先成功运行当前代码。';
     return;
   }
+  if (workshop) {
+    checkProgram();
+    return;
+  }
   for (const field of lesson.controls) {
     const goal = lesson.solution[field.uniform];
     const actual = values[field.uniform];
@@ -565,7 +657,7 @@ function check() {
   records[index].done = true;
   save();
   const n = navigation();
-  msg.textContent = n === courses.length ? '八课练习都完成了！换一张自己的图片试试吧。' : '参数正确！可以继续下一课了。';
+  msg.textContent = n === courses.length ? '全部动手练习已通过。去学习路线查看项目验收。' : '参数正确！可以继续下一课了。';
 }
 
 function dialog(title, paragraphs) {
@@ -575,6 +667,7 @@ function dialog(title, paragraphs) {
 
 function guide() {
   dialog('第一次写 Shader', [
+    '<strong>第 9–20 课 · 审查一次改动</strong><br>先猜结果，再看讲义的 A / B 对照。到代码实验修复能编译的错误，运行后点「验证画面」。用例都通过后，再到「工程实践」回答 AI 评审题，记录你在个人项目里的验证。<a href="#path">查看学习路线与作品要求</a>',
     '<strong>从一个问题出发</strong><br>先读讲义开头的问题，切换 A / B 对照画面。能用自己的话说出哪一步计算导致了差异，再试试讲义末尾的概念自测。对照实验使用独立示例，不会覆盖你写的代码。',
     '<strong>01　验证你的预测</strong><br>打开第一课的「代码实验」。如果窗户的颜色是 #C8A060，亮度从 1 降到 0.5，三个通道各减半，就得到 #645030。挑一点试算，再把指针停在相同位置取色，点「原图」对比。',
     '<strong>02　改一行代码</strong><br>在 return col; 前加上 <code>col.r = 0.0;</code>，点击「运行」或按 Ctrl / ⌘ + Enter。语法错误时保留上一次成功的画面。代码和参数可分别重置。',
@@ -598,6 +691,7 @@ function expand(on) {
 }
 
 function edited() {
+  resetChecks();
   highlight();
   el('errors').hidden = true;
   status('有改动，点击运行', false);
@@ -615,6 +709,10 @@ code.addEventListener('keydown', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if (onPath) {
+    if (e.key === 'Escape') menu(false);
+    return;
+  }
   if (e.key === 'Escape') {
     menu(false);
     expand(false);
@@ -652,6 +750,10 @@ for (const button of document.querySelectorAll('[data-tab]')) {
 }
 el('toNotes').onclick = () => {
   showTab('notes');
+  if (workshop) {
+    document.querySelector('.workspace').scrollIntoView({ block:'start' });
+    return;
+  }
   el('notes').scrollTop = el('notes').scrollHeight;
   el('notes').scrollIntoView({ block:'center' });
 };
@@ -671,6 +773,7 @@ el('reset').onclick = () => {
 el('restore').onclick = () => {
   if (code.value !== lesson.code && !window.confirm('恢复本课初始代码？当前编辑将被覆盖，滑杆值会保留。')) return;
   code.value = lesson.code;
+  resetChecks();
   highlight();
   run();
 };
@@ -720,22 +823,24 @@ el('file').onchange = async e => {
     notify('图片打不开，请换一张 PNG、JPEG 或 WebP。');
     return;
   }
+  cancelBenchmark();
   if (activeURL) URL.revokeObjectURL(activeURL);
   activeURL = url;
   img.src = url;
-  el('defaultImage').hidden = false;
+  el('defaultImage').hidden = workshop && !lesson.usesImage;
 };
 el('defaultImage').onclick = () => {
+  cancelBenchmark();
   img.src = example;
   if (activeURL) URL.revokeObjectURL(activeURL);
   activeURL = null;
   el('defaultImage').hidden = true;
 };
 function loaded() {
-  if (!viewer) return;
+  if (!flatViewer) return;
   try {
-    viewer.upload(img);
-    render();
+    flatViewer.upload(img);
+    if (lesson && !onPath && viewer === flatViewer) render();
   } catch (err) {
     el('errors').textContent = err.message;
     el('errors').hidden = false;
@@ -743,11 +848,15 @@ function loaded() {
 }
 img.addEventListener('load', loaded);
 img.addEventListener('error', () => notify('示例图加载失败，请尝试载入本地图片。'));
-output.addEventListener('webglcontextlost', e => {
+function contextLost(e) {
   e.preventDefault();
+  cancelBenchmark();
   cancelAnimationFrame(frame);
   status('图形上下文丢失，请刷新页面', false);
-});
+}
+flatCanvas.addEventListener('webglcontextlost', contextLost);
+meshCanvas.addEventListener('webglcontextlost', contextLost);
+connectStudio();
 window.addEventListener('hashchange', navigate);
 if (img.complete && img.naturalWidth) loaded();
 navigate();
