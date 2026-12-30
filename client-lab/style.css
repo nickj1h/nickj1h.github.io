@@ -68,6 +68,10 @@ a.textButton:hover { color: var(--active) }
 .skip { position: fixed; z-index: 90; top: -150px; padding: 12px 24px; background: white }
 .skip:focus { top: 0 }
 
+/* 两门课都在首课载入后填写标题。在此之前，避免显示尚未绑定的菜单和翻页按钮。 */
+body:has(#title:empty) :is(.topbar button, #guide, .navButtons, #tabs) { visibility: hidden }
+#title:empty::before { content: "正在加载课程…"; font-size: 17px; color: var(--muted); font-weight: 550 }
+
 /* 课表 */
 .topbar {
   position: sticky; z-index: 10; top: 0;
