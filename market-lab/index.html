@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#06785e">
+  <title>Market Lab · 股票市场交互课</title>
+  <meta name="description" content="从一间咖啡店开始，用 12 节交互课学懂股票。试着撮合订单、解读财报、推导估值，再检验自己的判断。">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <script>
+    try {
+      const theme = localStorage.getItem('market-theme');
+      if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="lessons.js"></script>
+  <script defer src="models.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="replay.js"></script>
+</head>
+<body>
+  <a class="skip" href="#lesson-title">跳到本课</a>
+  <header class="top">
+    <button id="menu" class="bare square" aria-label="课程目录" aria-expanded="false" aria-controls="side" data-icon="menu"></button>
+    <a class="brand" href="#1" aria-label="Market Lab 第一课"><img src="logo.svg" alt="" width="36" height="36">Market Lab</a>
+    <span class="tagline">股票市场交互课</span>
+    <div class="flex-space"></div>
+    <button class="bare" id="replay" data-icon="candles" aria-label="行情回放" title="行情回放"><span>行情回放</span></button>
+    <button class="bare" id="guide" data-icon="compass" aria-label="学习指南"><span>学习指南</span></button>
+    <button class="bare" id="dictionary" data-icon="book" aria-label="术语手册"><span>术语手册</span></button>
+    <span class="divider"></span>
+    <button id="theme" class="bare square" aria-label="切换深色模式"></button>
+    <a class="bare square" href="https://github.com/nickj1h/nickj1h.github.io/tree/main/market-lab" aria-label="GitHub 源码" title="GitHub 源码" target="_blank" rel="noopener" data-icon="github"></a>
+  </header>
+  <div id="shade" hidden></div>
+  <aside id="side" aria-label="课程导航">
+    <button class="progress-link" id="record" title="查看学习记录">
+      <span class="row"><strong>学习进度</strong><span class="flex-space"></span><span id="score"></span><span data-icon="right"></span></span>
+      <span id="meter"></span>
+    </button>
+    <nav id="chapters" aria-label="全部课程"></nav>
+    <div class="sidefoot">
+      <span id="storage" data-icon="save">进度已保存在本机</span>
+      <a href="https://nickj1h.github.io/" class="bare" data-icon="home">返回个人主页</a>
+    </div>
+  </aside>
+  <main>
+    <noscript>请在浏览器中启用 JavaScript 以使用课程实验和自测。</noscript>
+    <div class="wrap">
+      <div class="lesson-head">
+        <div>
+          <div class="eyebrow" id="kicker"></div>
+          <h1 id="lesson-title" tabindex="-1"></h1>
+        </div>
+        <div class="row paging">
+          <button id="prev" class="outline" aria-label="上一课" data-icon="left"><span>上一课</span></button>
+          <button id="next" class="primary"><span>下一课</span><i data-icon="right"></i></button>
+        </div>
+      </div>
+      <div class="workspace">
+        <section class="panel lab" aria-labelledby="lab-title">
+          <div id="scene"></div>
+          <div class="lab-pad">
+            <div class="row panel-title">
+              <h2 id="lab-title"></h2>
+              <div class="flex-space"></div>
+              <button id="compare" class="bare" data-icon="swap" title="对照实验">对照实验</button>
+              <button id="reset" class="bare" data-icon="reset" title="恢复本课初始参数">重置</button>
+            </div>
+            <div id="before"></div>
+            <div id="controls"></div>
+            <div id="after"></div>
+          </div>
+        </section>
+        <section class="panel textbook" aria-label="本课内容">
+          <div id="tabs" class="tabs" role="tablist" aria-label="学习方式">
+            <button role="tab" id="explain" aria-controls="reading" data-icon="open">课程讲解</button>
+            <button role="tab" id="math" aria-controls="reading" data-icon="formula">公式推导</button>
+            <button role="tab" id="quiz" aria-controls="reading" data-icon="quiz">随堂自测</button>
+          </div>
+          <article id="reading" class="reading" role="tabpanel" tabindex="0"></article>
+        </section>
+        <section class="panel task" id="task" aria-labelledby="task-title">
+          <span class="goal" data-icon="target"></span>
+          <div class="task-text">
+            <h2 id="task-title">动手练习 <span id="passed" hidden>已完成</span></h2>
+            <p id="task-body"></p>
+            <p id="tip" hidden></p>
+            <p id="response" role="status"></p>
+          </div>
+          <div class="task-buttons">
+            <button id="hint" class="bare" data-icon="bulb" aria-controls="tip" aria-expanded="false">查看提示</button>
+            <button id="check" class="outline" data-icon="check">检查答案</button>
+          </div>
+        </section>
+      </div>
+      <div class="bottom">
+        <span>虚构案例与模拟数据，仅供学习，不构成投资建议。</span>
+        <button id="toQuiz" class="bare">去自测<i data-icon="right"></i></button>
+      </div>
+    </div>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <button id="close" class="bare square" aria-label="关闭" data-icon="close"></button>
+    </div>
+    <div id="modal-body"></div>
+  </dialog>
+</body>
+</html>

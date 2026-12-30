@@ -142,12 +142,16 @@ article {
   left: 9%;
   filter: drop-shadow(5px 7px 5px #061d3744);
 }
+.coffee {
+  background: #15765b url("market-lab/cafe.webp") center 60% / cover;
+  image-rendering: auto;
+}
 @media (min-width: 721px) {
-  .savepoint {
+  .savepoint:last-child:nth-child(odd) {
     grid-column: 1 / -1;
     flex-direction: row;
   }
-  .savepoint .flag {
+  .savepoint:last-child:nth-child(odd) .flag {
     width: 48.75%;
     aspect-ratio: auto;
     border-radius: 18px 0 0 18px;
